@@ -40,7 +40,15 @@ const LinkSchema = new Schema(
 const PortfolioSchema = new Schema(
   {
     userId:      { type: Schema.Types.ObjectId, ref: "User", required: true, unique: true },
-    isPublished: { type: Boolean, default: true },   // instant-live; user can flip private
+    /** New drafts default to private; user explicitly chooses private | unlisted | public | restricted */
+    isPublished: { type: Boolean, default: false },
+    visibility:  {
+      type: String,
+      enum: ["private", "unlisted", "public", "restricted"],
+      default: "private",
+    },
+    allowedViewerUserIds: [{ type: Schema.Types.ObjectId, ref: "User" }],
+    allowedWorkspaceIds:  [{ type: Schema.Types.ObjectId }],
     heavy3d:     { type: Boolean, default: false },  // user's "3D heavy render (three.js)" toggle
     themeId:     { type: String,  default: "aurora" },
     accent:      { type: String,  default: "" },

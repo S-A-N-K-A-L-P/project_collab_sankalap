@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Box, Avatar, Tooltip, Divider, useMediaQuery, useTheme as useMuiTheme } from "@mui/material";
 import {
   Compass,
+  Layers,
   Trophy,
   ShoppingBag,
   Briefcase,
@@ -327,7 +328,7 @@ export default function Sidebar() {
 
       <Divider sx={{ borderColor: D.border, my: 0.5, mx: 1 }} />
 
-      {/* Founder Network section */}
+      {/* Identity & Network section */}
       <Box
         sx={{
           mt: 0.5, mb: 0.25, mx: 1, px: 1.25,
@@ -339,9 +340,10 @@ export default function Sidebar() {
           transition: labelTransition,
         }}
       >
-        Founder Network
+        Identity &amp; Network
       </Box>
-      <NavItem icon={Compass} label="Founder Network" href="/founder-network" active={isActive("/founder-network")} collapsed={collapsed} reducedMotion={reducedMotion} />
+      <NavItem icon={Layers}  label="Identity & Workspaces" href="/identity"        active={isActive("/identity")}        collapsed={collapsed} reducedMotion={reducedMotion} />
+      <NavItem icon={Compass} label="Founder Network"       href="/founder-network" active={isActive("/founder-network")} collapsed={collapsed} reducedMotion={reducedMotion} />
 
       {/* Builder Workspace section */}
       <Box

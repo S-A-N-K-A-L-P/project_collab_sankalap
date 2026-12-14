@@ -1334,11 +1334,17 @@ export function FounderNetworkWorkspace() {
                       Employer domain shield
                     </div>
                     <p className="text-xs text-[#565C68]">
-                      Limit discovery for selected work domains (
+                      Limits Founder Network discovery for matching corporate domains (
                       {capabilities?.maxStealthDomains === null
                         ? "Unlimited for your role"
                         : `up to ${capabilities?.maxStealthDomains ?? 1} for ${capabilities?.roleLabel}`}
-                      ).
+                      ). Note: domain filtering limits in-app discovery, but cannot guarantee an
+                      employer will never visit a public URL. Manage separate card &amp; portfolio
+                      visibility in{" "}
+                      <Link href="/identity" className="font-semibold text-[#8E6B32] underline">
+                        Identity &amp; Workspaces
+                      </Link>
+                      .
                     </p>
                   </div>
                 </div>

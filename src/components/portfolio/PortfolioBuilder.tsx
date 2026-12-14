@@ -411,13 +411,46 @@ export default function PortfolioBuilder() {
               <button onClick={claimHandle} disabled={handleState.checking || handleState.ok === false || !handle} className="text-xs font-semibold text-primary disabled:opacity-40 hover:underline">Save handle</button>
             </div>
           </Card>
-          <Card title="Status">
-            <label className="flex items-center gap-2.5 cursor-pointer">
-              <input type="checkbox" checked={cfg.isPublished !== false} onChange={e => set({ isPublished: e.target.checked })} className="w-4 h-4 rounded border-border text-primary" />
-              <span className="text-sm font-medium text-foreground flex items-center gap-1.5">
-                {cfg.isPublished !== false ? <><Eye className="w-4 h-4 text-emerald-600" /> Live &amp; public</> : <><EyeOff className="w-4 h-4 text-muted" /> Private</>}
-              </span>
-            </label>
+          <Card title="Visibility & Privacy">
+            <div className="grid grid-cols-2 gap-2">
+              {([
+                { id: "private", label: "Private draft", hint: "Owner only (default)" },
+                { id: "unlisted", label: "Unlisted link", hint: "Direct URL, noindex" },
+                { id: "public", label: "Public", hint: "Search indexable" },
+                { id: "restricted", label: "Restricted", hint: "Approved viewers only" },
+              ] as const).map((opt) => {
+                const currentVis =
+                  cfg.visibility || (cfg.isPublished ? "public" : "private");
+                const active = currentVis === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() =>
+                      set({ visibility: opt.id, isPublished: opt.id !== "private" })
+                    }
+                    className={`rounded-xl border px-3 py-2 text-left transition-colors ${
+                      active
+                        ? "border-primary bg-primary/10 text-foreground"
+                        : "border-border bg-background text-muted hover:text-foreground"
+                    }`}
+                  >
+                    <div className="text-xs font-semibold flex items-center gap-1.5">
+                      {opt.id === "private" ? (
+                        <EyeOff className="w-3.5 h-3.5" />
+                      ) : (
+                        <Eye className="w-3.5 h-3.5 text-emerald-600" />
+                      )}
+                      {opt.label}
+                    </div>
+                    <div className="text-[10.5px] text-muted mt-0.5">{opt.hint}</div>
+                  </button>
+                );
+              })}
+            </div>
+            <p className="mt-2.5 text-[11px] leading-relaxed text-muted">
+              Publishing never exposes your private resume, salary expectations, contact details, hiring activity, or workspace financial metrics.
+            </p>
           </Card>
           <Card title="Share">
             {publicUrl ? (
