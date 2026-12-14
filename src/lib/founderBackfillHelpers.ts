@@ -296,12 +296,27 @@ export function isLowSignalText(raw?: string | null): boolean {
   if (LOW_SIGNAL_EXACT.has(lower)) return true;
   if (/^(test|demo|sample|asdf|qwer|temp)[\s_-]*\d*$/i.test(lower)) return true;
   if (/^(.)\1{2,}$/.test(lower)) return true;
+  // Detect keyboard-row mashing of any length (e.g. "asdfgfdsasdf", "qwertyyu", "zxcvbnm")
+  if (!cleaned.includes(" ") && /(asdf|sdfg|dfgh|fghj|ghjk|hjkl|qwer|wert|erty|zxcv|xcvb|cvbn|fdsa|gfds|hgfd)/i.test(lower)) {
+    return true;
+  }
   // Single word with 5+ consecutive consonants and no vowels (e.g. "vdhsh", "xzqwr")
-  if (!cleaned.includes(" ") && cleaned.length <= 10 && /^[bcdfghjklmnpqrstvwxyz]+$/i.test(cleaned)) {
+  if (!cleaned.includes(" ") && cleaned.length <= 16 && /^[bcdfghjklmnpqrstvwxyz]+$/i.test(cleaned)) {
     const knownAcronyms = new Set(["ml", "ai", "sre", "llm", "nlp", "cv", "dbms", "html", "css", "sql", "php", "cpp", "jsx", "tsx", "aws", "gcp", "jwt", "mvc", "rest", "grpc", "npm", "git"]);
     if (!knownAcronyms.has(lower)) return true;
   }
   return false;
+}
+
+export function cleanDisplayTitle(raw?: string | null): string {
+  const trimmed = String(raw ?? "").trim().replace(/\s+/g, " ");
+  if (trimmed && trimmed === trimmed.toLowerCase() && /[a-z]/.test(trimmed)) {
+    return trimmed
+      .split(" ")
+      .map((part) => (part ? part[0].toUpperCase() + part.slice(1) : ""))
+      .join(" ");
+  }
+  return trimmed;
 }
 
 export function cleanPersonName(raw?: string | null, email?: string): string {
@@ -558,7 +573,7 @@ export function buildHydratedFounderDraft(input: {
           : (proj.techStack || []).slice(0, 2).join(" · ") || "Active Build";
     tractionCards.push({
       id: `sankalp-proj-${proj._id}`,
-      title: String(proj.title).trim().slice(0, 90),
+      title: cleanDisplayTitle(proj.title).slice(0, 90),
       metric: metric.slice(0, 48),
       description: (!isLowSignalText(proj.description) ? String(proj.description).trim() : "").slice(
         0,
@@ -578,7 +593,7 @@ export function buildHydratedFounderDraft(input: {
         : (prop.techStack || []).slice(0, 2).join(" · ") || "SANKALP Proposal";
     tractionCards.push({
       id: `sankalp-prop-${prop._id}`,
-      title: String(prop.title).trim().slice(0, 90),
+      title: cleanDisplayTitle(prop.title).slice(0, 90),
       metric: metric.slice(0, 48),
       description: (
         !isLowSignalText(prop.problemStatement || prop.description)
@@ -692,7 +707,11 @@ export function computeProfileRepairPatch(
     repairedHandle = true;
   }
 
-  if (!existing.fullName || isLowSignalText(existing.fullName)) {
+  if (
+    !existing.fullName ||
+    isLowSignalText(existing.fullName) ||
+    (existing.fullName === existing.fullName.toLowerCase() && /[a-z]/.test(existing.fullName))
+  ) {
     patch.fullName = draft.fullName;
   }
 
@@ -755,8 +774,12 @@ export function computeProfileRepairPatch(
     patch.lookingForRoles = draft.lookingForRoles;
   }
 
-  if (!existing.skills || existing.skills.length === 0) {
+  const currentSkills = Array.isArray(existing.skills) ? existing.skills : [];
+  const sanitizedSkills = currentSkills.filter((s) => !isLowSignalText(s));
+  if (sanitizedSkills.length === 0) {
     patch.skills = draft.skills;
+  } else if (sanitizedSkills.length !== currentSkills.length) {
+    patch.skills = sanitizedSkills;
   }
 
   if ((!existing.education || existing.education.length === 0) && draft.education.length > 0) {
@@ -769,9 +792,12 @@ export function computeProfileRepairPatch(
 
   // Clean out low-signal auto-imported proof cards and attach missing verified S.A.N.K.A.L.P. cards
   const currentCards = Array.isArray(existing.tractionCards) ? existing.tractionCards : [];
-  const cleanedCurrent = currentCards.filter(
-    (c) => c.source === "manual" || !isLowSignalText(c.title)
-  );
+  const cleanedCurrent = currentCards
+    .filter((c) => c.source === "manual" || !isLowSignalText(c.title))
+    .map((c) =>
+      c.source === "manual" ? c : { ...c, title: cleanDisplayTitle(c.title).slice(0, 90) }
+    );
+  const titleChanged = cleanedCurrent.some((c, i) => currentCards[i] && c.title !== currentCards[i].title);
   const existingKeys = new Set(
     cleanedCurrent.map((c) => `${c.id}|${c.title.toLowerCase()}`)
   );
@@ -794,7 +820,7 @@ export function computeProfileRepairPatch(
     }
   }
 
-  if (cleanedCurrent.length !== currentCards.length || additions.length > 0) {
+  if (cleanedCurrent.length !== currentCards.length || titleChanged || additions.length > 0) {
     patch.tractionCards = [...cleanedCurrent, ...additions].slice(0, 8);
     addedProofCount = additions.length;
   }

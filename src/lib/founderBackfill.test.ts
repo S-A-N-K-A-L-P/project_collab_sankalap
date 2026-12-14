@@ -10,10 +10,11 @@ import {
   isLowSignalText,
 } from "./founderBackfillHelpers.ts";
 
-test("isLowSignalText filters out noisy placeholder titles like test and vdhsh", () => {
+test("isLowSignalText filters out noisy placeholder titles like test, vdhsh, and keyboard mash", () => {
   assert.equal(isLowSignalText("test"), true);
   assert.equal(isLowSignalText("vdhsh"), true);
   assert.equal(isLowSignalText("asdf"), true);
+  assert.equal(isLowSignalText("asdfgfdsasdf"), true);
   assert.equal(isLowSignalText("n/a"), true);
   assert.equal(isLowSignalText("Exnow"), false);
   assert.equal(isLowSignalText("App Feed System"), false);
