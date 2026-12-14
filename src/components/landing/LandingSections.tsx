@@ -169,8 +169,16 @@ export function JoinCta() {
           <p className="relative mx-auto mt-4 max-w-xl text-[16px] leading-relaxed text-slate-300">
             Students, working engineers and researchers are all welcome. Bring your skills; we bring real problems, mentors and a team.
           </p>
-          <div className="relative mt-8 flex flex-col justify-center gap-3 sm:flex-row">
+          <div className="relative mt-8 flex flex-col justify-center gap-3 sm:flex-row sm:flex-wrap">
             <Link href="/register" className="rounded-xl bg-white px-6 py-3.5 text-[15px] font-semibold text-slate-900 hover:bg-slate-100">Join the community</Link>
+            <a
+              href="https://sankalp-founders.netlify.app"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="rounded-xl bg-amber-300 px-6 py-3.5 text-[15px] font-semibold text-slate-950 hover:bg-amber-200 transition-colors"
+            >
+              Download Sankalp Founders App
+            </a>
             <Link href="/about" className="rounded-xl border border-white/25 px-6 py-3.5 text-[15px] font-semibold text-white hover:bg-white/10">About us</Link>
           </div>
         </div>
@@ -202,6 +210,16 @@ export function LandingFooter() {
           <ul className="mt-3 space-y-2">
             <li><Link href="/register" className="text-[14px] text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white">Join the community</Link></li>
             <li><Link href="/login" className="text-[14px] text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white">Sign in</Link></li>
+            <li>
+              <a
+                href="https://sankalp-founders.netlify.app"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[14px] font-medium text-indigo-600 hover:text-indigo-800 dark:text-indigo-400 dark:hover:text-indigo-300"
+              >
+                Sankalp Founders App (APK)
+              </a>
+            </li>
           </ul>
         </div>
       </div>
