@@ -33,6 +33,7 @@ export interface FounderProfileDto {
   handle: string;
   fullName: string;
   headline: string;
+  avatarUrl?: string;
   city: string;
   remoteOk: boolean;
   archetype: string;
@@ -113,10 +114,24 @@ export interface ModerationRowDto {
   isPro: boolean;
 }
 
+export interface FounderRepairReportDto {
+  totalUsers: number;
+  existingProfiles: number;
+  createdCount: number;
+  repairedCount: number;
+  skippedAlreadyHealthy: number;
+  proofCardsAttached: number;
+  handlesRepaired: number;
+  verticalBreakdown: Record<string, number>;
+  ranAt: string;
+}
+
 export interface ModerationResponseDto {
   capabilities: FounderCapabilities;
   summary: {
     totalFounders: number;
+    totalUsers?: number;
+    unmigratedUsers?: number;
     verifiedFounders: number;
     delistedFounders: number;
     totalPitches: number;

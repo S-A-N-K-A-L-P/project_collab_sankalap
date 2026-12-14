@@ -109,6 +109,8 @@ export function FounderNetworkWorkspace() {
   const [showFilters, setShowFilters] = useState(false);
   const [founders, setFounders] = useState<FounderProfileDto[]>([]);
   const [sampleFounders, setSampleFounders] = useState<FounderProfileDto[]>([]);
+  const [discoverLoading, setDiscoverLoading] = useState(true);
+  const [showSampleInfo, setShowSampleInfo] = useState(false);
 
   // Pitches & Chat state
   const [pitchSection, setPitchSection] = useState<"pitches" | "chats" | "sprints">("pitches");
@@ -159,17 +161,29 @@ export function FounderNetworkWorkspace() {
   }, [requestedTab]);
 
   const fetchDiscover = useCallback(async () => {
-    const params = new URLSearchParams();
-    if (vertical && vertical !== "All") params.set("vertical", vertical);
-    if (searchQuery.trim()) params.set("q", searchQuery.trim());
-    if (roleFilter) params.set("role", roleFilter);
-    if (stageFilter) params.set("stage", stageFilter);
-    const res = await fetch(`/api/founders/discover?${params.toString()}`);
-    if (!res.ok) return;
-    const data = await res.json();
-    setFounders(data.founders ?? []);
-    setSampleFounders(data.sampleFounders ?? []);
-  }, [vertical, searchQuery, roleFilter, stageFilter]);
+    setDiscoverLoading(true);
+    try {
+      const params = new URLSearchParams();
+      if (vertical && vertical !== "All") params.set("vertical", vertical);
+      if (searchQuery.trim()) params.set("q", searchQuery.trim());
+      if (roleFilter) params.set("role", roleFilter);
+      if (stageFilter) params.set("stage", stageFilter);
+      const res = await fetch(`/api/founders/discover?${params.toString()}`);
+      if (!res.ok) return;
+      const data = await res.json();
+      setFounders(data.founders ?? []);
+      setSampleFounders(data.sampleFounders ?? []);
+      const created = data.syncSummary?.createdCount ?? 0;
+      const repaired = data.syncSummary?.repairedCount ?? 0;
+      if (created > 0 || repaired > 0) {
+        notify(
+          `Synced S.A.N.K.A.L.P. directory (${created} new dossiers, ${repaired} repaired).`
+        );
+      }
+    } finally {
+      setDiscoverLoading(false);
+    }
+  }, [vertical, searchQuery, roleFilter, stageFilter, notify]);
 
   const fetchPitches = useCallback(async () => {
     const res = await fetch("/api/founders/pitches");
@@ -182,10 +196,12 @@ export function FounderNetworkWorkspace() {
 
   useEffect(() => {
     setLoading(true);
-    Promise.all([fetchMe(), fetchDiscover(), fetchPitches()]).finally(() =>
-      setLoading(false)
-    );
-  }, [fetchMe, fetchDiscover, fetchPitches]);
+    Promise.all([fetchMe(), fetchPitches()]).finally(() => setLoading(false));
+  }, [fetchMe, fetchPitches]);
+
+  useEffect(() => {
+    fetchDiscover();
+  }, [fetchDiscover]);
 
   const saveProfilePatch = async (patch: Partial<FounderProfileDto>, message: string) => {
     const res = await fetch("/api/founders/me", {
@@ -578,12 +594,24 @@ export function FounderNetworkWorkspace() {
               })}
             </div>
 
+            {/* Loading shimmer when switching vertical or searching */}
+            {discoverLoading && founders.length === 0 && (
+              <div className="grid gap-4 md:grid-cols-2">
+                {[0, 1, 2, 3].map((k) => (
+                  <div
+                    key={k}
+                    className="h-52 animate-pulse rounded-2xl border border-[#E9E3D8] bg-white/80 p-5"
+                  />
+                ))}
+              </div>
+            )}
+
             {/* Real S.A.N.K.A.L.P. Ranked Builders & Founders */}
-            {founders.length > 0 && (
+            {!discoverLoading && founders.length > 0 && (
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="text-[11px] font-bold uppercase tracking-wider text-[#565C68]">
-                    SANKALP Founders &amp; Builders ({founders.length})
+                    RANKED PROFILES ({founders.length})
                   </span>
                   <span className="text-[11px] font-semibold text-[#8E6B32]">
                     Sorted by compatibility
@@ -607,22 +635,60 @@ export function FounderNetworkWorkspace() {
               </div>
             )}
 
-            {/* Clearly labeled Sample Profiles when a vertical room has fewer than 4 real profiles */}
-            {founders.length < 4 && sampleFounders.length > 0 && (
+            {/* Clearly labeled SAMPLE PROFILES ⓘ fallback when a vertical room is empty or sparse */}
+            {!discoverLoading && founders.length < 4 && sampleFounders.length > 0 && (
               <div className="space-y-3 pt-1">
-                <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#868C98]">
-                  <span>Sample Profiles ({sampleFounders.length})</span>
-                  <span title="Curated preview profiles shown alongside live builders while this vertical room grows.">
-                    <Info className="h-3.5 w-3.5 text-[#868C98]" />
-                  </span>
+                {founders.length === 0 && (
+                  <div className="rounded-2xl border border-[#E9E3D8] bg-white px-4 py-3 text-xs text-[#565C68]">
+                    No live S.A.N.K.A.L.P. founders have listed in{" "}
+                    <span className="font-semibold text-[#181A1F]">
+                      {vertical === "All" ? "this filter" : vertical}
+                    </span>{" "}
+                    yet. Explore curated sample dossiers below or switch to{" "}
+                    <button
+                      type="button"
+                      onClick={() => setVertical("All")}
+                      className="font-semibold text-[#8E6B32] underline underline-offset-2"
+                    >
+                      All verticals
+                    </button>
+                    .
+                  </div>
+                )}
+
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#868C98]">
+                    <span>SAMPLE PROFILES ({sampleFounders.length})</span>
+                    <button
+                      type="button"
+                      onClick={() => setShowSampleInfo((v) => !v)}
+                      aria-label="About sample profiles"
+                      className="inline-flex items-center text-[#868C98] hover:text-[#8E6B32]"
+                    >
+                      <Info className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
                 </div>
+
+                {showSampleInfo && (
+                  <div className="rounded-xl border border-[#D9C7A7] bg-[#FBF7EE] px-3.5 py-2.5 text-xs text-[#7B5B27]">
+                    Sample profiles illustrate what verified founder dossiers look like in sparse
+                    vertical rooms. Live S.A.N.K.A.L.P. members always appear first above and can be
+                    pitched directly.
+                  </div>
+                )}
+
                 <div className="grid gap-4 md:grid-cols-2">
                   {sampleFounders.map((f) => (
                     <FounderCard
                       key={f.userId}
                       founder={f}
                       onInspect={() => setInspectFounder(f)}
-                      onPitch={() => notify("This is a sample preview profile. Pitch live S.A.N.K.A.L.P. founders above!")}
+                      onPitch={() =>
+                        notify(
+                          "This is a sample preview profile. Pitch live S.A.N.K.A.L.P. founders above!"
+                        )
+                      }
                       onOpenChat={() => {}}
                     />
                   ))}
@@ -630,7 +696,7 @@ export function FounderNetworkWorkspace() {
               </div>
             )}
 
-            {founders.length === 0 && sampleFounders.length === 0 && (
+            {!discoverLoading && founders.length === 0 && sampleFounders.length === 0 && (
               <div className="rounded-2xl border border-[#E9E3D8] bg-white p-10 text-center">
                 <p className="text-base font-semibold text-[#181A1F]">
                   No founders match this filter combination

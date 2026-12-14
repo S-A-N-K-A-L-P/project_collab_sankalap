@@ -1,24 +1,12 @@
 import { NextResponse } from "next/server";
 import dbConnect from "@/lib/mongodb";
 import { requireFounderSession } from "@/lib/founderAuth";
-import FounderProfile, { FOUNDER_VERTICALS } from "@/models/FounderProfile";
+import FounderProfile from "@/models/FounderProfile";
 import FounderPitch from "@/models/FounderPitch";
 import User from "@/models/User";
 import { isHiddenByStealth, scoreFounderCompatibility } from "@/lib/founderMatching";
 import { SAMPLE_FOUNDER_PROFILES } from "@/lib/founderSampleProfiles";
-
-function inferVerticalFromTech(tech = "", bio = "", skills: string[] = []): string {
-  const hay = `${tech} ${bio} ${skills.join(" ")}`.toLowerCase();
-  if (/(fintech|upi|pay|credit|bank|ledger|finance)/.test(hay)) return "FinTech";
-  if (/(edtech|learn|student|course|tutor|school)/.test(hay)) return "EdTech";
-  if (/(health|clinic|med|doctor|patient|bio)/.test(hay)) return "HealthTech";
-  if (/(agri|farm|crop|soil|mandi)/.test(hay)) return "AgriTech";
-  if (/(climate|solar|ev|energy|carbon|green)/.test(hay)) return "Climate & EV";
-  if (/(logistics|fleet|supply|delivery|freight)/.test(hay)) return "Logistics";
-  if (/(d2c|commerce|retail|consumer|shop)/.test(hay)) return "Consumer & D2C";
-  if (FOUNDER_VERTICALS.includes(tech as (typeof FOUNDER_VERTICALS)[number])) return tech;
-  return "AI & SaaS";
-}
+import { repairAndBackfillAllFounderProfiles } from "@/lib/founderBackfill";
 
 interface LeanFounderCandidate {
   _id?: unknown;
@@ -26,6 +14,7 @@ interface LeanFounderCandidate {
   handle: string;
   fullName: string;
   headline?: string;
+  avatarUrl?: string;
   city: string;
   remoteOk?: boolean;
   archetype: string;
@@ -49,7 +38,7 @@ interface LeanFounderCandidate {
     source?: string;
   }>;
   experience?: Array<{
-    id: string;
+    id?: string;
     role: string;
     company: string;
     period?: string;
@@ -80,10 +69,9 @@ interface LeanPitchLite {
 /**
  * GET /api/founders/discover
  * Vertical-scoped founder matching sorted by deterministic Co-Founder Compatibility Score.
- * Surfaces:
- * 1. Real FounderProfile dossiers (ranked first)
- * 2. Active S.A.N.K.A.L.P. community builders from `User` who haven't opened Founder Network yet
- * 3. Clearly labeled Sample Profiles fallback when a room has fewer than 3 live builders
+ * Automatically backfills & repairs real FounderProfile records for all existing
+ * S.A.N.K.A.L.P. users so every member appears with persisted dossiers and real proof-of-work,
+ * while returning curated SAMPLE_FOUNDER_PROFILES for sparse/empty vertical rooms.
  */
 export async function GET(req: Request) {
   try {
@@ -96,6 +84,9 @@ export async function GET(req: Request) {
     const q = (searchParams.get("q") || "").trim().toLowerCase();
 
     await dbConnect();
+
+    // Permanently backfill & repair any missing or incomplete S.A.N.K.A.L.P. member profiles
+    const syncReport = await repairAndBackfillAllFounderProfiles();
 
     const viewer = await FounderProfile.findOne({ userId: session.id }).lean<{
       archetype: string;
@@ -121,38 +112,12 @@ export async function GET(req: Request) {
     if (stage) filter.stage = stage;
     if (commitment) filter.commitment = commitment;
 
-    const [candidates, pitches, allListedUserIds] = await Promise.all([
-      FounderProfile.find(filter).limit(60).lean<LeanFounderCandidate[]>(),
+    const [candidates, pitches] = await Promise.all([
+      FounderProfile.find(filter).limit(150).lean<LeanFounderCandidate[]>(),
       FounderPitch.find({
         $or: [{ fromUserId: session.id }, { toUserId: session.id }],
       }).lean<LeanPitchLite[]>(),
-      FounderProfile.find({}).select("userId").lean<Array<{ userId: unknown }>>(),
     ]);
-
-    const existingProfileUserIds = new Set(allListedUserIds.map((x) => String(x.userId)));
-    existingProfileUserIds.add(session.id);
-
-    // Also pull active S.A.N.K.A.L.P. community builders so live members are discoverable immediately
-    const communityUsers = await User.find({
-      _id: { $nin: Array.from(existingProfileUserIds) },
-    })
-      .sort({ reputation: -1, updatedAt: -1 })
-      .limit(24)
-      .select("name email handle location bio skills github techStackPreference role reputation")
-      .lean<
-        Array<{
-          _id: unknown;
-          name?: string;
-          handle?: string;
-          location?: string;
-          bio?: string;
-          skills?: string[];
-          github?: string;
-          techStackPreference?: string;
-          role?: string;
-          reputation?: number;
-        }>
-      >();
 
     const candidateUserIds = candidates.map((c) => c.userId);
     const userRecords = await User.find({ _id: { $in: candidateUserIds } })
@@ -222,7 +187,7 @@ export async function GET(req: Request) {
       return hay.includes(q);
     };
 
-    const rankedLive = candidates
+    const rankedFounders = candidates
       .filter((c) => !isHiddenByStealth(session.email, c.stealthDomains))
       .filter(matchesQuery)
       .map((c) => {
@@ -240,109 +205,18 @@ export async function GET(req: Request) {
         });
         return {
           ...c,
+          userId: String(c.userId),
           stealthDomains: undefined,
           platformRole: roleByUser.get(String(c.userId)) || "user",
           compatibility,
           pitchState: pitchByOther.get(String(c.userId)) || null,
           isSample: false,
-          isCommunityBuilder: false,
+          isCommunityBuilder: (c.dossierViews ?? 0) === 0,
         };
-      });
-
-    // Synthesize discoverable builder cards for real S.A.N.K.A.L.P. community members
-    const rankedCommunity = communityUsers
-      .filter((u) => Boolean(u.name && u.name.trim().length > 1))
-      .map((u) => {
-        const inferredVertical = inferVerticalFromTech(
-          u.techStackPreference,
-          u.bio,
-          u.skills || []
-        );
-        const skills = u.skills && u.skills.length > 0
-          ? u.skills.slice(0, 5)
-          : u.techStackPreference
-            ? [u.techStackPreference]
-            : ["Engineering"];
-        const synthetic = {
-          userId: String(u._id),
-          handle:
-            u.handle ||
-            (u.name || "builder").toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 20),
-          fullName: u.name || "S.A.N.K.A.L.P. Builder",
-          headline:
-            (u.bio || "").trim() ||
-            `S.A.N.K.A.L.P. builder · ${u.techStackPreference || "Applied Engineering"}`,
-          city: (u.location || "").trim() || "India",
-          remoteOk: true,
-          archetype: "Technical / CTO",
-          primaryVertical: inferredVertical,
-          secondaryVerticals: [],
-          startupName: "",
-          thesis:
-            (u.bio || "").trim() ||
-            `Building applied ${inferredVertical} solutions inside the S.A.N.K.A.L.P. engineering community.`,
-          stage: "Validating Problem",
-          commitment: "Transitioning (30–90d)",
-          lookingForRoles: ["GTM / Sales / Growth", "Product & Design"],
-          lookingForNote: "Open to complementary co-founders & 7-day build sprints.",
-          equityRange: "Equal 50/50",
-          tractionCards: [
-            {
-              id: `comm-${String(u._id)}`,
-              title: u.github
-                ? "Active S.A.N.K.A.L.P. & GitHub Builder"
-                : `S.A.N.K.A.L.P. Community Contributor`,
-              metric:
-                (u.reputation ?? 0) > 0
-                  ? `${u.reputation} Rep · ${skills[0]}`
-                  : skills.slice(0, 2).join(" · "),
-              description: (u.bio || "").slice(0, 180),
-              verified: u.role !== "user",
-              source: "sankalp" as const,
-            },
-          ],
-          experience: [],
-          skills,
-          linkedinUrl: "",
-          githubUrl: u.github || "",
-          websiteUrl: "",
-          themeId: "alabaster",
-          isListed: true,
-          dossierViews: 0,
-          verifiedSources: {
-            github: Boolean(u.github),
-            linkedin: false,
-            workEmail: false,
-            sankalpVerified: u.role !== "user",
-          },
-          platformRole: u.role || "user",
-          isSample: false,
-          isCommunityBuilder: true,
-        };
-        return synthetic;
       })
-      .filter(matchesQuery)
-      .map((c) => ({
-        ...c,
-        compatibility: scoreFounderCompatibility(fallbackViewer, {
-          archetype: c.archetype,
-          lookingForRoles: c.lookingForRoles,
-          primaryVertical: c.primaryVertical,
-          secondaryVerticals: c.secondaryVerticals,
-          commitment: c.commitment,
-          equityRange: c.equityRange,
-          stage: c.stage,
-          city: c.city,
-          remoteOk: c.remoteOk,
-        }),
-        pitchState: pitchByOther.get(c.userId) || null,
-      }));
+      .sort((a, b) => b.compatibility.total - a.compatibility.total);
 
-    const combinedReal = [...rankedLive, ...rankedCommunity].sort(
-      (a, b) => b.compatibility.total - a.compatibility.total
-    );
-
-    // Clearly marked sample profiles for previewing vertical rooms when sparse
+    // Cleanly curated SAMPLE PROFILES fallback across all 8 verticals for sparse/empty rooms
     const sampleProfiles = SAMPLE_FOUNDER_PROFILES.filter(matchesQuery)
       .map((s) => ({
         ...s,
@@ -362,10 +236,14 @@ export async function GET(req: Request) {
       .sort((a, b) => b.compatibility.total - a.compatibility.total);
 
     return NextResponse.json({
-      total: combinedReal.length,
+      total: rankedFounders.length,
       capabilities: session.capabilities,
-      founders: combinedReal,
+      founders: rankedFounders,
       sampleFounders: sampleProfiles,
+      syncSummary: {
+        createdCount: syncReport.createdCount,
+        repairedCount: syncReport.repairedCount,
+      },
     });
   } catch (error: unknown) {
     const msg = error instanceof Error ? error.message : "Unauthorized";

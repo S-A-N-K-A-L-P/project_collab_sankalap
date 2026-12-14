@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import dbConnect from "@/lib/mongodb";
 import FounderProfile from "@/models/FounderProfile";
+import { repairAndBackfillAllFounderProfiles } from "@/lib/founderBackfill";
 
 /** GET /api/founders/[handle] — Public shareable Founder Dossier endpoint */
 export async function GET(
@@ -9,14 +10,26 @@ export async function GET(
 ) {
   try {
     const { handle } = await context.params;
+    const normalized = handle.toLowerCase().trim();
     await dbConnect();
-    const profile = await FounderProfile.findOneAndUpdate(
-      { handle: handle.toLowerCase().trim(), isListed: true },
+    let profile = await FounderProfile.findOneAndUpdate(
+      { handle: normalized, isListed: true },
       { $inc: { dossierViews: 1 } },
       { new: true }
     )
       .select("-stealthDomains")
       .lean();
+
+    if (!profile) {
+      await repairAndBackfillAllFounderProfiles();
+      profile = await FounderProfile.findOneAndUpdate(
+        { handle: normalized, isListed: true },
+        { $inc: { dossierViews: 1 } },
+        { new: true }
+      )
+        .select("-stealthDomains")
+        .lean();
+    }
 
     if (!profile) {
       return NextResponse.json({ message: "Founder dossier not found." }, { status: 404 });

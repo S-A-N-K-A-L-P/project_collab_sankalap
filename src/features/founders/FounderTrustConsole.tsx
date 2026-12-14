@@ -7,16 +7,22 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronUp,
+  Database,
   Eye,
   EyeOff,
   Minus,
+  RefreshCw,
   Search,
   ShieldCheck,
   UserCog,
 } from "lucide-react";
 import { ROLE_LABELS, ROLES, type AppRole } from "@/lib/roles";
 import type { FounderCapabilities } from "@/lib/founderRbac";
-import type { ModerationResponseDto, ModerationRowDto } from "./types";
+import type {
+  FounderRepairReportDto,
+  ModerationResponseDto,
+  ModerationRowDto,
+} from "./types";
 
 interface Props {
   capabilities: FounderCapabilities;
@@ -29,6 +35,8 @@ export function FounderTrustConsole({ capabilities, currentUserId }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [repairing, setRepairing] = useState(false);
+  const [repairReport, setRepairReport] = useState<FounderRepairReportDto | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [showPolicy, setShowPolicy] = useState(false);
 
@@ -76,6 +84,24 @@ export function FounderTrustConsole({ capabilities, currentUserId }: Props) {
       notify(e instanceof Error ? e.message : "Permission denied");
     } finally {
       setBusyId(null);
+    }
+  };
+
+  const runDataRepair = async () => {
+    setRepairing(true);
+    try {
+      const res = await fetch("/api/founders/moderation", { method: "POST" });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.message || "Data repair failed");
+      setRepairReport(json.report);
+      notify(
+        `Synced ${json.report.totalUsers} S.A.N.K.A.L.P. members (${json.report.createdCount} created, ${json.report.repairedCount} repaired, ${json.report.proofCardsAttached} proof blocks attached).`
+      );
+      await load();
+    } catch (e: unknown) {
+      notify(e instanceof Error ? e.message : "Unable to run data repair");
+    } finally {
+      setRepairing(false);
     }
   };
 
@@ -245,7 +271,12 @@ export function FounderTrustConsole({ capabilities, currentUserId }: Props) {
       {data?.summary && (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {[
-            { label: "Total Dossiers", value: data.summary.totalFounders },
+            {
+              label: "Synced Dossiers",
+              value: data.summary.totalUsers
+                ? `${data.summary.totalFounders} / ${data.summary.totalUsers}`
+                : data.summary.totalFounders,
+            },
             { label: "Verified Founders", value: data.summary.verifiedFounders },
             { label: "Delisted", value: data.summary.delistedFounders },
             { label: "Total Pitches", value: data.summary.totalPitches },
@@ -257,11 +288,59 @@ export function FounderTrustConsole({ capabilities, currentUserId }: Props) {
               <div className="text-[11px] font-semibold uppercase tracking-wider text-[#868C98]">
                 {stat.label}
               </div>
-              <div className="mt-1 text-2xl font-bold text-[#181A1F]">{stat.value}</div>
+              <div className="mt-1 text-2xl font-bold text-[#181A1F] tabular-nums">
+                {stat.value}
+              </div>
             </div>
           ))}
         </div>
       )}
+
+      {/* Member Directory Backfill & Data Repair Utility */}
+      <div className="rounded-2xl border border-[#E9E3D8] bg-white p-4 sm:p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-start gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#F4ECE0] text-[#8E6B32]">
+              <Database className="h-5 w-5" />
+            </div>
+            <div>
+              <h3 className="text-sm font-bold text-[#181A1F]">
+                S.A.N.K.A.L.P. Directory Sync &amp; Data Repair
+              </h3>
+              <p className="mt-0.5 text-xs text-[#565C68]">
+                Backfills missing member dossiers, attaches verified Projects &amp; Proposals,
+                normalizes handles, and strips noisy placeholder proof cards without overwriting custom edits.
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            disabled={repairing}
+            onClick={runDataRepair}
+            className="inline-flex items-center gap-2 rounded-full bg-[#8E6B32] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#7B5B27] disabled:opacity-60"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${repairing ? "animate-spin" : ""}`} />
+            {repairing ? "Repairing member data..." : "Sync & Repair All Data"}
+          </button>
+        </div>
+
+        {repairReport && (
+          <div className="mt-3.5 flex flex-wrap items-center gap-2 border-t border-[#F0EBE1] pt-3 text-xs">
+            <span className="rounded-full bg-[#E3F4EC] px-2.5 py-1 font-semibold text-[#157A52]">
+              Created: {repairReport.createdCount}
+            </span>
+            <span className="rounded-full bg-[#F4ECE0] px-2.5 py-1 font-semibold text-[#7B5B27]">
+              Repaired: {repairReport.repairedCount}
+            </span>
+            <span className="rounded-full border border-[#E9E3D8] bg-[#FAF8F3] px-2.5 py-1 font-medium text-[#3E4450]">
+              Proof cards attached: {repairReport.proofCardsAttached}
+            </span>
+            <span className="rounded-full border border-[#E9E3D8] bg-[#FAF8F3] px-2.5 py-1 font-medium text-[#3E4450]">
+              Healthy skipped: {repairReport.skippedAlreadyHealthy}
+            </span>
+          </div>
+        )}
+      </div>
 
       {/* Search Bar */}
       <div className="relative">

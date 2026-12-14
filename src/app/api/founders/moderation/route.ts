@@ -6,6 +6,7 @@ import { ROLES } from "@/lib/roles";
 import FounderProfile from "@/models/FounderProfile";
 import FounderPitch from "@/models/FounderPitch";
 import User from "@/models/User";
+import { repairAndBackfillAllFounderProfiles } from "@/lib/founderBackfill";
 
 interface LeanProfileMod {
   _id: unknown;
@@ -46,13 +47,16 @@ export async function GET(req: Request) {
     }
 
     await dbConnect();
-    const [profiles, pitchCount] = await Promise.all([
+    await repairAndBackfillAllFounderProfiles();
+
+    const [profiles, pitchCount, totalUsers] = await Promise.all([
       FounderProfile.find({})
         .sort({ updatedAt: -1 })
-        .limit(100)
+        .limit(200)
         .select("-stealthDomains")
         .lean<LeanProfileMod[]>(),
       FounderPitch.countDocuments({}),
+      User.countDocuments({}),
     ]);
 
     const userIds = profiles.map((p) => p.userId);
@@ -92,6 +96,8 @@ export async function GET(req: Request) {
       capabilities: session.capabilities,
       summary: {
         totalFounders: rows.length,
+        totalUsers,
+        unmigratedUsers: Math.max(0, totalUsers - rows.length),
         verifiedFounders: rows.filter((r) => r.verifiedSources.sankalpVerified).length,
         delistedFounders: rows.filter((r) => !r.isListed).length,
         totalPitches: pitchCount,
@@ -187,6 +193,33 @@ export async function PATCH(req: Request) {
     return NextResponse.json(
       { message: msg },
       { status: msg.includes("Authentication") ? 401 : 400 }
+    );
+  }
+}
+
+/**
+ * POST /api/founders/moderation
+ * Force-runs full idempotent data repair & backfill across all S.A.N.K.A.L.P. users,
+ * hydrating missing FounderProfile records, cleaning noisy auto-imported proof blocks,
+ * repairing missing handles/education/skills, and attaching verified Projects & Proposals.
+ */
+export async function POST(req: Request) {
+  try {
+    const session = await requireFounderSession(req);
+    if (!session.capabilities.hasTrustConsole) {
+      return NextResponse.json(
+        { message: "Forbidden: Data repair requires Associate, Moderator, or Admin role." },
+        { status: 403 }
+      );
+    }
+
+    const report = await repairAndBackfillAllFounderProfiles({ force: true });
+    return NextResponse.json({ ok: true, report });
+  } catch (error: unknown) {
+    const msg = error instanceof Error ? error.message : "Data repair failed";
+    return NextResponse.json(
+      { message: msg },
+      { status: msg.includes("Authentication") ? 401 : 500 }
     );
   }
 }

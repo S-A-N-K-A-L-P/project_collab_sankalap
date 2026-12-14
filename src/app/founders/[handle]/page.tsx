@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import dbConnect from "@/lib/mongodb";
 import FounderProfile from "@/models/FounderProfile";
+import { repairAndBackfillAllFounderProfiles } from "@/lib/founderBackfill";
 
 export const dynamic = "force-dynamic";
 
@@ -55,14 +56,26 @@ export default async function PublicFounderDossierPage({
   params: Promise<{ handle: string }>;
 }) {
   const { handle } = await params;
+  const normalized = handle.toLowerCase().trim();
   await dbConnect();
-  const profile = (await FounderProfile.findOneAndUpdate(
-    { handle: handle.toLowerCase().trim(), isListed: true },
+  let profile = (await FounderProfile.findOneAndUpdate(
+    { handle: normalized, isListed: true },
     { $inc: { dossierViews: 1 } },
     { new: true }
   )
     .select("-stealthDomains")
     .lean()) as DossierRecord | null;
+
+  if (!profile) {
+    await repairAndBackfillAllFounderProfiles();
+    profile = (await FounderProfile.findOneAndUpdate(
+      { handle: normalized, isListed: true },
+      { $inc: { dossierViews: 1 } },
+      { new: true }
+    )
+      .select("-stealthDomains")
+      .lean()) as DossierRecord | null;
+  }
 
   if (!profile) {
     notFound();

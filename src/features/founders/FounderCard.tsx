@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import {
   ArrowRight,
   CheckCircle2,
@@ -98,6 +99,7 @@ export function FounderCard({
   onPitch,
   onOpenChat,
 }: FounderCardProps) {
+  const [imgFailed, setImgFailed] = useState(false);
   const style = VERTICAL_STYLES[founder.primaryVertical] ?? {
     bar: "from-[#8E6B32] to-[#C29B51]",
     chipBg: "bg-[#F4ECE0]",
@@ -110,6 +112,7 @@ export function FounderCard({
   const proofTitle = primaryProof?.title || founder.headline || "Active S.A.N.K.A.L.P. Builder";
   const proofMetric = primaryProof?.metric || "";
   const verified = Boolean(founder.verifiedSources?.sankalpVerified);
+  const showAvatarImg = Boolean(founder.avatarUrl && !imgFailed);
 
   return (
     <article
@@ -124,9 +127,18 @@ export function FounderCard({
         <div className="flex items-start gap-3.5">
           <div className="relative shrink-0">
             <div
-              className={`flex h-13 w-13 sm:h-14 sm:w-14 items-center justify-center rounded-2xl border border-[#E9E3D8] bg-gradient-to-br text-base font-bold tracking-tight ${style.avatarTint}`}
+              className={`flex h-13 w-13 sm:h-14 sm:w-14 items-center justify-center overflow-hidden rounded-2xl border border-[#E9E3D8] bg-gradient-to-br text-base font-bold tracking-tight ${style.avatarTint}`}
             >
-              {initialsOf(founder.fullName)}
+              {showAvatarImg ? (
+                <img
+                  src={founder.avatarUrl}
+                  alt={founder.fullName}
+                  onError={() => setImgFailed(true)}
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                initialsOf(founder.fullName)
+              )}
             </div>
             {verified && (
               <span
