@@ -64,6 +64,8 @@ export interface FounderProfileDto {
   platformRole?: string;
   compatibility?: CompatibilityDto;
   pitchState?: { status: string; direction: "sent" | "received" } | null;
+  isSample?: boolean;
+  isCommunityBuilder?: boolean;
 }
 
 export interface FounderPitchDto {

@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { getServerSession } from "next-auth";
 import authOptions from "@/lib/auth";
-import { ArrowRight, Briefcase, CheckCircle2, Compass, Handshake, ShieldCheck } from "lucide-react";
+import { ArrowRight, Briefcase, CheckCircle2, Compass, Handshake, MapPin, ShieldCheck, Sparkles } from "lucide-react";
+import { SAMPLE_FOUNDER_PROFILES } from "@/lib/founderSampleProfiles";
 
 export const metadata: Metadata = {
   title: "SANKALP Founder Network · Build with Complementary Founders",
@@ -85,7 +86,144 @@ export default async function PublicFoundersLandingPage() {
           </div>
         </section>
 
-        <section className="mt-14 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+        {/* Featured Editorial Founder Dossier Cards Preview */}
+        <section className="mt-12">
+          <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
+            <div>
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[#8E6B32]">
+                Sample Founder Dossiers
+              </span>
+              <h2 className="mt-0.5 text-xl font-bold tracking-tight text-[#181A1F] sm:text-2xl">
+                Built around shipped proof, not noisy feeds
+              </h2>
+            </div>
+            <Link
+              href={session ? "/founder-network" : "/login?callbackUrl=/founder-network"}
+              className="inline-flex items-center gap-1 text-xs font-semibold text-[#8E6B32] hover:underline"
+            >
+              Browse all verticals <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {SAMPLE_FOUNDER_PROFILES.slice(0, 3).map((f, idx) => {
+              const accents = [
+                {
+                  bar: "from-[#157A52] to-[#2BB584]",
+                  chip: "bg-[#E3F4EC] text-[#157A52] border-[#C2E7D5]",
+                  avatar: "from-[#EAF7F1] to-[#D8EFE4] text-[#157A52]",
+                  fit: 94,
+                },
+                {
+                  bar: "from-[#6347D9] to-[#8C70FF]",
+                  chip: "bg-[#F0ECFF] text-[#5B3FD1] border-[#DDD3FF]",
+                  avatar: "from-[#F3F0FF] to-[#E6DFFF] text-[#5B3FD1]",
+                  fit: 92,
+                },
+                {
+                  bar: "from-[#2D55D6] to-[#5B7FFF]",
+                  chip: "bg-[#EAEFFF] text-[#2D55D6] border-[#CBD7FF]",
+                  avatar: "from-[#EEF2FF] to-[#DDE6FF] text-[#2D55D6]",
+                  fit: 89,
+                },
+              ][idx];
+              const initials = f.fullName
+                .split(" ")
+                .map((p) => p[0])
+                .join("")
+                .slice(0, 2)
+                .toUpperCase();
+              const proof = f.tractionCards[0];
+              return (
+                <article
+                  key={f.userId}
+                  className="flex flex-col justify-between overflow-hidden rounded-2xl border border-[#E9E3D8] bg-white shadow-[0_2px_10px_rgba(24,26,31,0.03)] transition-all hover:-translate-y-0.5 hover:border-[#D9C7A7] hover:shadow-[0_12px_28px_rgba(142,107,50,0.09)]"
+                >
+                  <div className={`h-[3px] w-full bg-gradient-to-r ${accents.bar}`} />
+                  <div className="flex flex-1 flex-col p-4 sm:p-5">
+                    <div className="flex items-start gap-3">
+                      <div className="relative shrink-0">
+                        <div
+                          className={`flex h-12 w-12 items-center justify-center rounded-2xl border border-[#E9E3D8] bg-gradient-to-br text-sm font-bold ${accents.avatar}`}
+                        >
+                          {initials}
+                        </div>
+                        <span className="absolute -bottom-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full border-2 border-white bg-[#157A52] text-white">
+                          <CheckCircle2 className="h-2.5 w-2.5" strokeWidth={2.5} />
+                        </span>
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <h3 className="truncate text-[15px] font-bold text-[#181A1F]">
+                              {f.fullName}
+                            </h3>
+                            <p className="mt-0.5 flex items-center gap-1 text-xs text-[#565C68]">
+                              <span className="truncate font-medium">{f.archetype}</span>
+                              <span className="text-[#D4CEC3]">·</span>
+                              <span className="inline-flex shrink-0 items-center gap-0.5 text-[#707784]">
+                                <MapPin className="h-3 w-3" />
+                                {f.city}
+                              </span>
+                            </p>
+                          </div>
+                          <span className="shrink-0 rounded-full bg-[#E3F4EC] px-2.5 py-0.5 text-[11px] font-bold text-[#157A52] ring-1 ring-[#C2E7D5]">
+                            {accents.fit}% fit
+                          </span>
+                        </div>
+                        <div className="mt-2 flex flex-wrap gap-1.5">
+                          <span
+                            className={`rounded-full border px-2 py-0.5 text-[10.5px] font-semibold ${accents.chip}`}
+                          >
+                            {f.primaryVertical}
+                          </span>
+                          <span className="rounded-full border border-[#E9E3D8] bg-[#F7F5F0] px-2 py-0.5 text-[10.5px] font-medium text-[#3E4450]">
+                            {f.stage}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <p className="mt-3 line-clamp-2 text-xs leading-relaxed text-[#4B525E]">
+                      {f.thesis}
+                    </p>
+
+                    {proof && (
+                      <div className="mt-3 rounded-xl border border-[#EAE4D9] bg-[#FAF8F3] px-3 py-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="line-clamp-1 text-[11.5px] font-semibold text-[#181A1F]">
+                            <span className="font-bold text-[#157A52]">Proof: </span>
+                            {proof.title}
+                          </span>
+                          {proof.metric && (
+                            <span className="shrink-0 rounded-md bg-white px-1.5 py-0.5 text-[10.5px] font-bold text-[#8E6B32] ring-1 ring-[#E9E3D8]">
+                              {proof.metric}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="mt-3.5 flex items-center justify-between border-t border-[#F0EBE1] pt-3">
+                      <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#8E6B32]">
+                        <Sparkles className="h-3 w-3" />
+                        Sample preview
+                      </span>
+                      <Link
+                        href={session ? "/founder-network" : "/login?callbackUrl=/founder-network"}
+                        className="inline-flex items-center gap-1 rounded-full bg-[#8E6B32] px-3.5 py-1.5 text-[11.5px] font-semibold text-white hover:bg-[#7B5B27]"
+                      >
+                        Explore <ArrowRight className="h-3 w-3" />
+                      </Link>
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </section>
+
+        <section className="mt-10 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
           {[
             {
               icon: Compass,

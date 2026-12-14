@@ -48,6 +48,7 @@ export default function AppLayoutClient({ children, wide = false, hideRightPanel
           component="main"
           sx={{
             flex: 1,
+            minWidth: 0,
             minHeight: `calc(100vh - ${TOP_NAV_HEIGHT}px)`,
             display: "flex",
             justifyContent: "center",
@@ -57,6 +58,7 @@ export default function AppLayoutClient({ children, wide = false, hideRightPanel
           <Box
             sx={{
               width: "100%",
+              minWidth: 0,
               maxWidth: wide
                 ? "1440px"
                 : isFounderWorkspace
@@ -64,7 +66,11 @@ export default function AppLayoutClient({ children, wide = false, hideRightPanel
                   : isRightPanelCollapsed
                     ? "1280px"
                     : "860px",
-              p: wide ? { xs: 2, md: 3, xl: 4 } : { xs: 2.5, md: 3.5, lg: 4 },
+              p: wide
+                ? { xs: 2, md: 3, xl: 4 }
+                : isFounderWorkspace
+                  ? { xs: 0, sm: 2.5, md: 3.5, lg: 4 }
+                  : { xs: 2.5, md: 3.5, lg: 4 },
               transition: "max-width 240ms cubic-bezier(0.4, 0, 0.2, 1)",
             }}
           >

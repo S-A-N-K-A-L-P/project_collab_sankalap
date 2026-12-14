@@ -3,6 +3,8 @@ import dbConnect from "@/lib/mongodb";
 import { requireFounderSession } from "@/lib/founderAuth";
 import FounderProfile from "@/models/FounderProfile";
 import FounderPitch from "@/models/FounderPitch";
+import User from "@/models/User";
+import crypto from "node:crypto";
 import { type FounderMatchInput, scoreFounderCompatibility } from "@/lib/founderMatching";
 
 interface LeanPitchRecord {
@@ -95,12 +97,48 @@ export async function POST(req: Request) {
       }
     }
 
-    const [mine, theirs] = await Promise.all([
+    let [mine, theirs] = await Promise.all([
       FounderProfile.findOne({ userId: session.id }).lean<FounderMatchInput | null>(),
       FounderProfile.findOne({ userId: toUserId }).lean<FounderMatchInput | null>(),
     ]);
     if (!theirs) {
-      return NextResponse.json({ message: "Founder profile not found." }, { status: 404 });
+      // Auto-provision a dossier if pitching an existing S.A.N.K.A.L.P. community builder
+      const targetUser = await User.findById(toUserId)
+        .select("name handle location bio skills github techStackPreference role")
+        .lean<{
+          name?: string;
+          handle?: string;
+          location?: string;
+          bio?: string;
+          skills?: string[];
+          github?: string;
+          techStackPreference?: string;
+          role?: string;
+        } | null>();
+      if (!targetUser) {
+        return NextResponse.json({ message: "Founder profile not found." }, { status: 404 });
+      }
+      const slugBase = (targetUser.handle || targetUser.name || "founder")
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "")
+        .slice(0, 20);
+      const created = await FounderProfile.create({
+        userId: toUserId,
+        handle: `${slugBase || "founder"}-${crypto.randomBytes(2).toString("hex")}`,
+        fullName: targetUser.name || "S.A.N.K.A.L.P. Builder",
+        headline: targetUser.bio || "S.A.N.K.A.L.P. Community Builder",
+        city: targetUser.location || "India",
+        skills: targetUser.skills || [],
+        githubUrl: targetUser.github || "",
+        primaryVertical: body.vertical || "AI & SaaS",
+        themeId: "alabaster",
+        verifiedSources: {
+          github: Boolean(targetUser.github),
+          sankalpVerified: targetUser.role !== "user",
+        },
+      });
+      theirs = created.toObject() as unknown as FounderMatchInput;
     }
 
     const compatibilityScore = mine

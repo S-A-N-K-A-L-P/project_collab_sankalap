@@ -17,6 +17,7 @@ import {
   ExternalLink,
   Eye,
   Handshake,
+  Info,
   Layers,
   Mail,
   MessageSquare,
@@ -35,6 +36,7 @@ import {
   X,
 } from "lucide-react";
 import type { FounderCapabilities } from "@/lib/founderRbac";
+import { FounderCard } from "./FounderCard";
 import { FounderTrustConsole } from "./FounderTrustConsole";
 import type {
   FounderMessageDto,
@@ -106,6 +108,7 @@ export function FounderNetworkWorkspace() {
   const [stageFilter, setStageFilter] = useState("");
   const [showFilters, setShowFilters] = useState(false);
   const [founders, setFounders] = useState<FounderProfileDto[]>([]);
+  const [sampleFounders, setSampleFounders] = useState<FounderProfileDto[]>([]);
 
   // Pitches & Chat state
   const [pitchSection, setPitchSection] = useState<"pitches" | "chats" | "sprints">("pitches");
@@ -165,6 +168,7 @@ export function FounderNetworkWorkspace() {
     if (!res.ok) return;
     const data = await res.json();
     setFounders(data.founders ?? []);
+    setSampleFounders(data.sampleFounders ?? []);
   }, [vertical, searchQuery, roleFilter, stageFilter]);
 
   const fetchPitches = useCallback(async () => {
@@ -361,27 +365,43 @@ export function FounderNetworkWorkspace() {
     );
   }
 
+  const navTabs = [
+    { id: "discover" as const, label: "Discover", icon: Compass },
+    { id: "dossier" as const, label: "Dossier", icon: Briefcase },
+    {
+      id: "pitches" as const,
+      label: incoming.length > 0 ? `Pitches (${incoming.length})` : "Pitches",
+      shortLabel: "Pitches",
+      badge: incoming.length,
+      icon: Handshake,
+    },
+    { id: "vault" as const, label: "Vault", icon: Shield },
+    ...(capabilities?.hasTrustConsole
+      ? [{ id: "governance" as const, label: "Trust & RBAC", shortLabel: "RBAC", icon: UserCheck }]
+      : []),
+  ];
+
   return (
-    <div className="min-h-[82vh] rounded-3xl border border-[#E9E3D8] bg-[#FAF8F3] text-[#181A1F] shadow-sm">
+    <div className="min-h-[85vh] rounded-none border-0 bg-[#FAF8F3] pb-24 text-[#181A1F] sm:rounded-3xl sm:border sm:border-[#E9E3D8] sm:pb-6 sm:shadow-sm">
       {/* Shared SANKALP / Founder Network Executive Header */}
-      <header className="flex flex-wrap items-center justify-between gap-4 border-b border-[#E9E3D8] bg-white/85 px-6 py-4 rounded-t-3xl">
-        <div>
-          <div className="flex items-center gap-2.5">
-            <span className="text-base font-extrabold tracking-[0.06em] text-[#181A1F]">
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E9E3D8] bg-white/95 px-4 py-3.5 sm:rounded-t-3xl sm:px-6 sm:py-4">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2">
+            <span className="text-[15px] font-extrabold tracking-[0.07em] text-[#181A1F] sm:text-base">
               SANKALP
             </span>
-            <span className="h-4 w-px bg-[#D9C7A7]" />
-            <span className="font-serif text-sm italic text-[#565C68]">
+            <span className="h-3.5 w-px bg-[#D9C7A7]" />
+            <span className="font-serif text-xs italic text-[#565C68] sm:text-sm">
               Founder Network
             </span>
           </div>
           {capabilities && (
-            <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-[#565C68]">
-              <span className="inline-flex items-center gap-1 rounded-full bg-[#F4ECE0] px-2.5 py-0.5 font-semibold text-[#7B5B27]">
-                <ShieldCheck className="h-3.5 w-3.5" />
+            <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11.5px] text-[#565C68]">
+              <span className="inline-flex items-center gap-1 rounded-full bg-[#F4ECE0] px-2 py-0.5 font-semibold text-[#7B5B27]">
+                <ShieldCheck className="h-3 w-3" />
                 {capabilities.roleLabel}
               </span>
-              <span>
+              <span className="hidden sm:inline">
                 Pitches:{" "}
                 <strong>
                   {capabilities.maxActivePitches === null
@@ -389,9 +409,9 @@ export function FounderNetworkWorkspace() {
                     : `${sent.length}/${capabilities.maxActivePitches}`}
                 </strong>
               </span>
-              <span>·</span>
-              <span>
-                Stealth shield:{" "}
+              <span className="hidden sm:inline">·</span>
+              <span className="hidden sm:inline">
+                Stealth:{" "}
                 <strong>
                   {capabilities.maxStealthDomains === null
                     ? "Unlimited"
@@ -402,12 +422,12 @@ export function FounderNetworkWorkspace() {
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex items-center gap-2">
           {me && (
             <Link
               href={`/founders/${me.handle}`}
               target="_blank"
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#D9C7A7] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#7B5B27] hover:bg-[#FBF7EE]"
+              className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-[#D9C7A7] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#7B5B27] hover:bg-[#FBF7EE]"
             >
               <span>/@{me.handle}</span>
               <ExternalLink className="h-3.5 w-3.5" />
@@ -417,28 +437,16 @@ export function FounderNetworkWorkspace() {
             href="https://sankalp-founders.netlify.app"
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 rounded-full bg-[#8E6B32] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#7B5B27]"
+            className="inline-flex items-center gap-1 rounded-full bg-[#8E6B32] px-3 py-1.5 text-[11.5px] font-semibold text-white hover:bg-[#7B5B27] sm:px-3.5 sm:text-xs"
           >
             Android App ↗
           </a>
         </div>
       </header>
 
-      {/* Organized Warm-Sand Navigation Tabs */}
-      <nav className="flex flex-wrap items-center gap-1.5 border-b border-[#E9E3D8] bg-white px-6 py-2.5">
-        {[
-          { id: "discover" as const, label: "Discover", icon: Compass },
-          { id: "dossier" as const, label: "Dossier", icon: Briefcase },
-          {
-            id: "pitches" as const,
-            label: incoming.length > 0 ? `Pitches (${incoming.length})` : "Pitches",
-            icon: Handshake,
-          },
-          { id: "vault" as const, label: "Vault", icon: Shield },
-          ...(capabilities?.hasTrustConsole
-            ? [{ id: "governance" as const, label: "Trust & RBAC", icon: UserCheck }]
-            : []),
-        ].map((item) => {
+      {/* Desktop Warm-Sand Navigation Tabs (hidden on mobile where sticky bottom nav takes over) */}
+      <nav className="hidden md:flex flex-wrap items-center gap-1.5 border-b border-[#E9E3D8] bg-white px-6 py-2.5">
+        {navTabs.map((item) => {
           const Icon = item.icon;
           const active = tab === item.id;
           return (
@@ -462,7 +470,7 @@ export function FounderNetworkWorkspace() {
       </nav>
 
       {/* Main Content Area */}
-      <div className="p-6">
+      <div className="p-4 sm:p-6">
         {toast && (
           <div className="mb-4 flex items-center justify-between rounded-xl border border-[#D9C7A7] bg-[#FBF7EE] px-4 py-2.5 text-sm font-medium text-[#7B5B27]">
             <span>{toast}</span>
@@ -549,8 +557,8 @@ export function FounderNetworkWorkspace() {
               </div>
             )}
 
-            {/* Vertical Chips */}
-            <div className="flex flex-wrap gap-2">
+            {/* Vertical Chips (horizontally scrollable on mobile, clean wrap on desktop) */}
+            <div className="-mx-4 flex flex-nowrap gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
               {VERTICALS.map((v) => {
                 const active = vertical === v;
                 return (
@@ -558,9 +566,9 @@ export function FounderNetworkWorkspace() {
                     key={v}
                     type="button"
                     onClick={() => setVertical(v)}
-                    className={`rounded-full px-4 py-1.5 text-xs font-semibold transition-colors ${
+                    className={`shrink-0 rounded-full px-4 py-1.5 text-xs font-semibold transition-all ${
                       active
-                        ? "bg-[#8E6B32] text-white"
+                        ? "bg-[#8E6B32] text-white shadow-xs"
                         : "border border-[#E9E3D8] bg-white text-[#181A1F] hover:border-[#D9C7A7]"
                     }`}
                   >
@@ -570,110 +578,78 @@ export function FounderNetworkWorkspace() {
               })}
             </div>
 
-            <div className="text-[11px] font-bold uppercase tracking-wider text-[#868C98]">
-              Ranked Profiles ({founders.length})
-            </div>
+            {/* Real S.A.N.K.A.L.P. Ranked Builders & Founders */}
+            {founders.length > 0 && (
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-[#565C68]">
+                    SANKALP Founders &amp; Builders ({founders.length})
+                  </span>
+                  <span className="text-[11px] font-semibold text-[#8E6B32]">
+                    Sorted by compatibility
+                  </span>
+                </div>
 
-            {founders.length === 0 ? (
+                <div className="grid gap-4 md:grid-cols-2">
+                  {founders.map((f) => (
+                    <FounderCard
+                      key={f.userId}
+                      founder={f}
+                      onInspect={() => setInspectFounder(f)}
+                      onPitch={() => setPitchTarget(f)}
+                      onOpenChat={() => {
+                        setTab("pitches");
+                        setPitchSection("chats");
+                      }}
+                    />
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Clearly labeled Sample Profiles when a vertical room has fewer than 4 real profiles */}
+            {founders.length < 4 && sampleFounders.length > 0 && (
+              <div className="space-y-3 pt-1">
+                <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#868C98]">
+                  <span>Sample Profiles ({sampleFounders.length})</span>
+                  <span title="Curated preview profiles shown alongside live builders while this vertical room grows.">
+                    <Info className="h-3.5 w-3.5 text-[#868C98]" />
+                  </span>
+                </div>
+                <div className="grid gap-4 md:grid-cols-2">
+                  {sampleFounders.map((f) => (
+                    <FounderCard
+                      key={f.userId}
+                      founder={f}
+                      onInspect={() => setInspectFounder(f)}
+                      onPitch={() => notify("This is a sample preview profile. Pitch live S.A.N.K.A.L.P. founders above!")}
+                      onOpenChat={() => {}}
+                    />
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {founders.length === 0 && sampleFounders.length === 0 && (
               <div className="rounded-2xl border border-[#E9E3D8] bg-white p-10 text-center">
                 <p className="text-base font-semibold text-[#181A1F]">
-                  No listed founders match this filter yet
+                  No founders match this filter combination
                 </p>
                 <p className="mt-1 text-sm text-[#565C68]">
-                  Complete your dossier in the Dossier tab so other S.A.N.K.A.L.P. builders can discover you too.
+                  Try clearing your search or switching to All verticals.
                 </p>
-              </div>
-            ) : (
-              <div className="grid gap-4 md:grid-cols-2">
-                {founders.map((f) => {
-                  const proof =
-                    f.tractionCards && f.tractionCards.length > 0
-                      ? `${f.tractionCards[0].title}${f.tractionCards[0].metric ? ` (${f.tractionCards[0].metric})` : ""}`
-                      : f.headline || "Building on S.A.N.K.A.L.P.";
-                  return (
-                    <article
-                      key={f.userId}
-                      className="flex flex-col justify-between rounded-2xl border border-[#E9E3D8] bg-white p-5 transition-shadow hover:shadow-md"
-                    >
-                      <div>
-                        <div className="flex items-start gap-3.5">
-                          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-[#E9E3D8] bg-[#F3EFE6] text-base font-bold text-[#8E6B32]">
-                            {getInitials(f.fullName)}
-                          </div>
-                          <div className="min-w-0 flex-1">
-                            <div className="flex items-start justify-between gap-2">
-                              <div className="min-w-0">
-                                <h3 className="truncate text-base font-bold text-[#181A1F]">
-                                  {f.fullName}
-                                </h3>
-                                <p className="truncate text-xs text-[#565C68]">{f.archetype}</p>
-                              </div>
-                              {f.compatibility && (
-                                <span className="shrink-0 rounded-full bg-[#E3F4EC] px-2.5 py-1 text-xs font-bold text-[#157A52]">
-                                  {f.compatibility.total}% fit
-                                </span>
-                              )}
-                            </div>
-                            <div className="mt-2 flex flex-wrap gap-1.5">
-                              <span className="rounded-lg border border-[#E9E3D8] bg-[#F4F1EB] px-2.5 py-0.5 text-[11px] font-medium text-[#3E4450]">
-                                {f.primaryVertical}
-                              </span>
-                              <span className="rounded-lg border border-[#E9E3D8] bg-[#F4F1EB] px-2.5 py-0.5 text-[11px] font-medium text-[#3E4450]">
-                                {f.commitment.startsWith("Full-time") ? "Full-time" : f.commitment}
-                              </span>
-                              {f.verifiedSources?.sankalpVerified && (
-                                <span className="rounded-lg bg-[#E3F4EC] px-2 py-0.5 text-[11px] font-semibold text-[#157A52]">
-                                  Verified
-                                </span>
-                              )}
-                            </div>
-                          </div>
-                        </div>
-
-                        <div className="mt-3.5 flex items-start gap-2 text-xs text-[#565C68]">
-                          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#157A52]" />
-                          <p className="line-clamp-2 leading-relaxed">
-                            <strong className="text-[#181A1F]">Proof of work:</strong> {proof}
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="mt-4 flex items-center justify-between pt-2">
-                        {f.pitchState?.status === "accepted" ? (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setTab("pitches");
-                              setPitchSection("chats");
-                            }}
-                            className="text-xs font-semibold text-[#157A52] hover:underline"
-                          >
-                            Matched · Open chat
-                          </button>
-                        ) : f.pitchState?.status === "pending" ? (
-                          <span className="text-xs font-semibold text-[#8E6B32]">
-                            {f.pitchState.direction === "sent" ? "Pitch sent" : "Incoming pitch"}
-                          </span>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => setPitchTarget(f)}
-                            className="text-xs font-semibold text-[#8E6B32] hover:underline"
-                          >
-                            Send pitch
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() => setInspectFounder(f)}
-                          className="inline-flex items-center gap-1.5 rounded-full bg-[#8E6B32] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#7B5B27]"
-                        >
-                          View profile <ArrowRight className="h-3.5 w-3.5" />
-                        </button>
-                      </div>
-                    </article>
-                  );
-                })}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setVertical("All");
+                    setRoleFilter("");
+                    setStageFilter("");
+                    setSearchQuery("");
+                  }}
+                  className="mt-4 rounded-full border border-[#D9C7A7] bg-white px-5 py-2 text-xs font-semibold text-[#8E6B32] hover:bg-[#FBF7EE]"
+                >
+                  Reset room filters
+                </button>
               </div>
             )}
           </div>
@@ -1445,73 +1421,174 @@ export function FounderNetworkWorkspace() {
         )}
       </div>
 
-      {/* Inspect Founder Modal */}
+      {/* Inspect Founder Modal / Mobile Bottom Sheet */}
       {inspectFounder && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="max-h-[85vh] w-full max-w-xl overflow-y-auto rounded-3xl border border-[#E9E3D8] bg-[#FAF8F3] p-6 shadow-xl">
+        <div
+          onClick={() => setInspectFounder(null)}
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 p-0 backdrop-blur-[2px] sm:items-center sm:p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="max-h-[88vh] w-full max-w-xl overflow-y-auto rounded-t-3xl border border-[#E9E3D8] bg-[#FAF8F3] p-5 shadow-2xl sm:rounded-3xl sm:p-6"
+          >
+            <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-[#D9C7A7] sm:hidden" />
             <div className="flex items-start justify-between gap-3">
-              <div>
-                <h2 className="text-xl font-bold text-[#181A1F]">{inspectFounder.fullName}</h2>
-                <p className="text-xs text-[#565C68]">
-                  {inspectFounder.archetype} · {inspectFounder.primaryVertical} · {inspectFounder.city}
-                </p>
+              <div className="flex items-start gap-3">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-[#E9E3D8] bg-[#F3EFE6] text-base font-bold text-[#8E6B32]">
+                  {getInitials(inspectFounder.fullName)}
+                </div>
+                <div>
+                  <h2 className="text-lg font-bold text-[#181A1F] sm:text-xl">
+                    {inspectFounder.fullName}
+                  </h2>
+                  <p className="text-xs text-[#565C68]">
+                    {inspectFounder.archetype} · {inspectFounder.primaryVertical} · {inspectFounder.city}
+                  </p>
+                </div>
               </div>
-              <button type="button" onClick={() => setInspectFounder(null)}>
-                <X className="h-5 w-5 text-[#565C68]" />
+              <button
+                type="button"
+                onClick={() => setInspectFounder(null)}
+                className="rounded-full p-1 text-[#565C68] hover:bg-[#F3EFE6]"
+              >
+                <X className="h-5 w-5" />
               </button>
             </div>
 
             {inspectFounder.compatibility && (
               <div className="mt-4 rounded-2xl border border-[#E9E3D8] bg-white p-4">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold uppercase text-[#8E6B32]">
+                  <span className="text-xs font-bold uppercase tracking-wider text-[#8E6B32]">
                     Compatibility Breakdown
                   </span>
-                  <span className="rounded-full bg-[#E3F4EC] px-2.5 py-0.5 text-xs font-bold text-[#157A52]">
+                  <span className="rounded-full bg-[#E3F4EC] px-2.5 py-0.5 text-xs font-bold text-[#157A52] ring-1 ring-[#C2E7D5]">
                     {inspectFounder.compatibility.total}% fit
                   </span>
                 </div>
                 <p className="mt-1 text-xs text-[#565C68]">
                   {inspectFounder.compatibility.summary}
                 </p>
+                <div className="mt-3 grid grid-cols-2 gap-2.5 text-[11px]">
+                  {[
+                    { label: "Role Fit", val: inspectFounder.compatibility.roleFit, max: 35 },
+                    { label: "Vertical", val: inspectFounder.compatibility.verticalFit, max: 30 },
+                    { label: "Commitment", val: inspectFounder.compatibility.commitmentFit, max: 20 },
+                    { label: "Stage & Geo", val: inspectFounder.compatibility.stageGeoFit, max: 15 },
+                  ].map((bar) => (
+                    <div key={bar.label}>
+                      <div className="flex justify-between text-[#565C68]">
+                        <span>{bar.label}</span>
+                        <span className="font-semibold text-[#181A1F] tabular-nums">
+                          {bar.val}/{bar.max}
+                        </span>
+                      </div>
+                      <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-[#F3EFE6]">
+                        <div
+                          className="h-full rounded-full bg-[#8E6B32]"
+                          style={{ width: `${Math.min(100, (bar.val / bar.max) * 100)}%` }}
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
               </div>
             )}
 
-            <div className="mt-4 rounded-2xl border border-[#E9E3D8] bg-white p-4">
-              <div className="text-xs font-bold uppercase text-[#8E6B32]">Startup Thesis</div>
+            <div className="mt-3.5 rounded-2xl border border-[#E9E3D8] bg-white p-4">
+              <div className="text-xs font-bold uppercase tracking-wider text-[#8E6B32]">
+                Startup Thesis {inspectFounder.startupName ? `· ${inspectFounder.startupName}` : ""}
+              </div>
               <p className="mt-1.5 text-sm leading-relaxed text-[#181A1F]">
                 {inspectFounder.thesis || inspectFounder.headline}
               </p>
             </div>
 
-            <div className="mt-5 flex justify-end gap-2">
-              <Link
-                href={`/founders/${inspectFounder.handle}`}
-                target="_blank"
-                className="rounded-full border border-[#D9C7A7] bg-white px-4 py-2 text-xs font-semibold text-[#181A1F]"
-              >
-                Open Public Dossier ↗
-              </Link>
-              <button
-                type="button"
-                onClick={() => {
-                  const target = inspectFounder;
-                  setInspectFounder(null);
-                  setPitchTarget(target);
-                }}
-                className="rounded-full bg-[#8E6B32] px-5 py-2 text-xs font-semibold text-white hover:bg-[#7B5B27]"
-              >
-                Send focused pitch →
-              </button>
+            {(inspectFounder.tractionCards || []).length > 0 && (
+              <div className="mt-3.5 rounded-2xl border border-[#E9E3D8] bg-white p-4">
+                <div className="text-xs font-bold uppercase tracking-wider text-[#8E6B32]">
+                  Proof of Work
+                </div>
+                <div className="mt-2.5 space-y-2">
+                  {inspectFounder.tractionCards.map((t) => (
+                    <div
+                      key={t.id}
+                      className="rounded-xl border border-[#E9E3D8] bg-[#FAF8F3] p-3"
+                    >
+                      <div className="flex items-baseline justify-between gap-2">
+                        <span className="text-xs font-bold text-[#181A1F]">{t.title}</span>
+                        {t.metric && (
+                          <span className="text-[11px] font-bold text-[#157A52]">{t.metric}</span>
+                        )}
+                      </div>
+                      {t.description && (
+                        <p className="mt-1 text-xs text-[#565C68]">{t.description}</p>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {(inspectFounder.skills || []).length > 0 && (
+              <div className="mt-3.5 flex flex-wrap gap-1.5">
+                {inspectFounder.skills.map((s) => (
+                  <span
+                    key={s}
+                    className="rounded-lg border border-[#E9E3D8] bg-white px-2.5 py-1 text-xs font-medium text-[#3E4450]"
+                  >
+                    {s}
+                  </span>
+                ))}
+              </div>
+            )}
+
+            <div className="mt-5 flex flex-wrap justify-end gap-2">
+              {!inspectFounder.isSample && (
+                <Link
+                  href={`/founders/${inspectFounder.handle}`}
+                  target="_blank"
+                  className="rounded-full border border-[#D9C7A7] bg-white px-4 py-2 text-xs font-semibold text-[#181A1F]"
+                >
+                  Public Dossier ↗
+                </Link>
+              )}
+              {inspectFounder.isSample ? (
+                <button
+                  type="button"
+                  onClick={() => setInspectFounder(null)}
+                  className="rounded-full bg-[#8E6B32] px-5 py-2 text-xs font-semibold text-white"
+                >
+                  Close Preview
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const target = inspectFounder;
+                    setInspectFounder(null);
+                    setPitchTarget(target);
+                  }}
+                  className="rounded-full bg-[#8E6B32] px-5 py-2 text-xs font-semibold text-white hover:bg-[#7B5B27]"
+                >
+                  Send focused pitch →
+                </button>
+              )}
             </div>
           </div>
         </div>
       )}
 
-      {/* Structured 3-Prompt Pitch Modal */}
+      {/* Structured 3-Prompt Pitch Modal / Mobile Bottom Sheet */}
       {pitchTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="w-full max-w-lg rounded-3xl border border-[#E9E3D8] bg-white p-6 shadow-xl">
+        <div
+          onClick={() => setPitchTarget(null)}
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 p-0 backdrop-blur-[2px] sm:items-center sm:p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-lg rounded-t-3xl border border-[#E9E3D8] bg-white p-5 shadow-2xl sm:rounded-3xl sm:p-6"
+          >
+            <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-[#D9C7A7] sm:hidden" />
             <div className="flex items-start justify-between">
               <div>
                 <div className="text-[11px] font-bold uppercase tracking-wider text-[#8E6B32]">
@@ -1531,20 +1608,20 @@ export function FounderNetworkWorkspace() {
                 onChange={(e) => setPitchWhy(e.target.value)}
                 rows={2}
                 placeholder="1. Why our startup thesis aligns *"
-                className="w-full rounded-xl border border-[#E9E3D8] bg-[#FAF8F3] p-3 text-sm"
+                className="w-full rounded-xl border border-[#E9E3D8] bg-[#FAF8F3] p-3 text-sm focus:border-[#8E6B32] focus:bg-white focus:outline-none"
               />
               <textarea
                 value={pitchBring}
                 onChange={(e) => setPitchBring(e.target.value)}
                 rows={2}
                 placeholder="2. Complementary strength I bring *"
-                className="w-full rounded-xl border border-[#E9E3D8] bg-[#FAF8F3] p-3 text-sm"
+                className="w-full rounded-xl border border-[#E9E3D8] bg-[#FAF8F3] p-3 text-sm focus:border-[#8E6B32] focus:bg-white focus:outline-none"
               />
               <input
                 value={pitchAgenda}
                 onChange={(e) => setPitchAgenda(e.target.value)}
                 placeholder="3. Proposed 15-min call agenda (optional)"
-                className="w-full rounded-xl border border-[#E9E3D8] bg-[#FAF8F3] p-3 text-sm"
+                className="w-full rounded-xl border border-[#E9E3D8] bg-[#FAF8F3] p-3 text-sm focus:border-[#8E6B32] focus:bg-white focus:outline-none"
               />
               <button
                 type="button"
@@ -1557,6 +1634,49 @@ export function FounderNetworkWorkspace() {
           </div>
         </div>
       )}
+
+      {/* Sticky Native-Style Mobile Bottom Navigation Bar (< md screens) */}
+      <nav
+        aria-label="Founder Network mobile navigation"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-[#E9E3D8] bg-white/95 px-2 py-1.5 backdrop-blur-md md:hidden"
+      >
+        <div className="mx-auto grid max-w-md auto-cols-fr grid-flow-col gap-1">
+          {navTabs.map((item) => {
+            const Icon = item.icon;
+            const active = tab === item.id;
+            const badge = "badge" in item ? item.badge : 0;
+            const text = "shortLabel" in item && item.shortLabel ? item.shortLabel : item.label;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setTab(item.id)}
+                className={`relative flex flex-col items-center justify-center rounded-xl py-1.5 transition-colors ${
+                  active ? "bg-[#F3ECE0] text-[#181A1F]" : "text-[#565C68]"
+                }`}
+              >
+                <span className="relative">
+                  <Icon
+                    className={`h-5 w-5 ${active ? "text-[#8E6B32]" : "text-[#6B7280]"}`}
+                  />
+                  {badge ? (
+                    <span className="absolute -right-2 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#8E6B32] px-1 text-[9px] font-bold text-white">
+                      {badge}
+                    </span>
+                  ) : null}
+                </span>
+                <span
+                  className={`mt-0.5 text-[10.5px] ${
+                    active ? "font-bold text-[#181A1F]" : "font-medium text-[#565C68]"
+                  }`}
+                >
+                  {text}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </nav>
     </div>
   );
 }
