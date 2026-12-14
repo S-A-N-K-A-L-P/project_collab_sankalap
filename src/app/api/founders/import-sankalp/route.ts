@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import dbConnect from "@/lib/mongodb";
-import { getMobileSession } from "@/lib/mobileAuth";
+import { requireFounderSession } from "@/lib/founderAuth";
 import Project from "@/models/Project";
 import GitRepo from "@/models/GitRepo";
 
@@ -11,7 +11,7 @@ import GitRepo from "@/models/GitRepo";
  */
 export async function GET(req: Request) {
   try {
-    const session = getMobileSession(req);
+    const session = await requireFounderSession(req);
     await dbConnect();
 
     const [projects, repos] = await Promise.all([
@@ -39,7 +39,10 @@ export async function GET(req: Request) {
       })),
       ...repos.map((r) => {
         const stats = (r.stats as { commits?: number; stars?: number } | undefined) || {};
-        const repoTitle = r.owner && r.repoName ? `${r.owner}/${r.repoName}` : String(r.repoName || "GitHub Repository");
+        const repoTitle =
+          r.owner && r.repoName
+            ? `${r.owner}/${r.repoName}`
+            : String(r.repoName || "GitHub Repository");
         return {
           id: `git-${String(r._id)}`,
           title: repoTitle,

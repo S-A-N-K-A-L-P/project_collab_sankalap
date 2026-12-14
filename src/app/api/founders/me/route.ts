@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
 import crypto from "node:crypto";
 import dbConnect from "@/lib/mongodb";
-import { getMobileSession } from "@/lib/mobileAuth";
+import { requireFounderSession } from "@/lib/founderAuth";
 import User from "@/models/User";
 import FounderProfile from "@/models/FounderProfile";
 import { computeProfileStrength } from "@/lib/founderMatching";
 
-async function ensureFounderProfile(userId: string) {
+async function ensureFounderProfile(userId: string, role: string) {
   let profile = await FounderProfile.findOne({ userId });
   if (profile) return profile;
 
@@ -28,15 +28,16 @@ async function ensureFounderProfile(userId: string) {
     userId,
     handle,
     fullName: user?.name || "Founder",
-    headline: "Building something enduring",
+    headline: "Building on S.A.N.K.A.L.P.",
     avatarUrl: user?.avatar || "",
     city: user?.location || "Bengaluru",
     thesis: user?.bio || "",
     skills: user?.skills || [],
     githubUrl: user?.github || "",
+    themeId: "alabaster",
     verifiedSources: {
       github: Boolean(user?.github),
-      sankalpVerified: true,
+      sankalpVerified: role !== "user",
     },
   });
   return profile;
@@ -44,19 +45,16 @@ async function ensureFounderProfile(userId: string) {
 
 export async function GET(req: Request) {
   try {
-    const session = getMobileSession(req);
+    const session = await requireFounderSession(req);
     await dbConnect();
-    const profile = await ensureFounderProfile(session.id);
-    const user = await User.findById(session.id).select("email isPro proSince").lean<{
-      email?: string;
-      isPro?: boolean;
-      proSince?: Date | null;
-    }>();
+    const profile = await ensureFounderProfile(session.id, session.role);
 
     return NextResponse.json({
       profile,
-      email: user?.email ?? session.email,
-      isPro: Boolean(user?.isPro),
+      email: session.email,
+      role: session.role,
+      isPro: session.isPro,
+      capabilities: session.capabilities,
       profileStrength: computeProfileStrength(profile),
     });
   } catch (error: unknown) {
@@ -67,10 +65,31 @@ export async function GET(req: Request) {
 
 export async function PUT(req: Request) {
   try {
-    const session = getMobileSession(req);
+    const session = await requireFounderSession(req);
     const body = await req.json();
     await dbConnect();
-    const profile = await ensureFounderProfile(session.id);
+    const profile = await ensureFounderProfile(session.id, session.role);
+
+    // RBAC quota enforcement for Employer Domain Shield (Stealth Mode)
+    if (Array.isArray(body.stealthDomains)) {
+      const cleanedDomains = Array.from(
+        new Set(
+          body.stealthDomains
+            .map((d: unknown) => String(d ?? "").trim().toLowerCase())
+            .filter((d: string) => d.includes(".") && d.length >= 4)
+        )
+      );
+      const limit = session.capabilities.maxStealthDomains;
+      if (limit !== null && cleanedDomains.length > limit) {
+        return NextResponse.json(
+          {
+            message: `${session.capabilities.roleLabel} accounts can shield up to ${limit} work domain(s). Become a SANKALP Member or Founder Pro for more.`,
+          },
+          { status: 403 }
+        );
+      }
+      body.stealthDomains = cleanedDomains;
+    }
 
     const allowedFields = [
       "fullName",
@@ -123,10 +142,14 @@ export async function PUT(req: Request) {
     await profile.save();
     return NextResponse.json({
       profile,
+      capabilities: session.capabilities,
       profileStrength: computeProfileStrength(profile),
     });
   } catch (error: unknown) {
     const msg = error instanceof Error ? error.message : "Update failed";
-    return NextResponse.json({ message: msg }, { status: msg.includes("Authorization") ? 401 : 400 });
+    return NextResponse.json(
+      { message: msg },
+      { status: msg.includes("Authentication") ? 401 : 400 }
+    );
   }
 }

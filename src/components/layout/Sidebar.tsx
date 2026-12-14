@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Box, Avatar, Tooltip, Divider, useMediaQuery, useTheme as useMuiTheme } from "@mui/material";
 import {
+  Compass,
   Trophy,
   ShoppingBag,
   Briefcase,
@@ -11,6 +12,7 @@ import {
   Monitor,
   Settings as SettingsIcon,
   ShieldCheck,
+  UserCheck,
   ClipboardList,
   Moon,
   Sun,
@@ -19,6 +21,7 @@ import {
   PanelLeftOpen,
   type LucideIcon,
 } from "lucide-react";
+import { isAdminRole, isPlatformReviewer, ROLE_LABELS, type AppRole } from "@/lib/roles";
 import NextLink from "next/link";
 import { usePathname } from "next/navigation";
 import { signOut, useSession } from "next-auth/react";
@@ -203,8 +206,10 @@ export default function Sidebar() {
   const userHref   = user?.id ? `/profile/${user.id}` : "/login";
   const initials   = (user?.name || "?")
     .split(" ").map((w: string) => w[0]).filter(Boolean).slice(0, 2).join("").toUpperCase();
-  const isAdmin    = user?.role === "sankalp_associate" || user?.role === "master_admin";
-  const isReviewer = user?.role === "platform_moderator" || user?.role === "master_admin";
+  const userRole   = (user?.role || "user") as AppRole;
+  const roleTitle  = ROLE_LABELS[userRole] || "Member";
+  const isAdmin    = isAdminRole(user?.role);
+  const isReviewer = isPlatformReviewer(user?.role);
   const showAdminSection = isAdmin || isReviewer;
 
   const isActive = (href: string) =>
@@ -289,23 +294,69 @@ export default function Sidebar() {
             {initials}
           </Avatar>
           <Box
-            component="span"
             sx={{
-              fontSize: 13, fontWeight: 600, color: D.nameFg,
-              whiteSpace: "nowrap", overflow: "hidden",
+              display: "flex",
+              flexDirection: "column",
+              overflow: "hidden",
               opacity: collapsed ? 0 : 1,
               maxWidth: collapsed ? 0 : 160,
               transition: labelTransition,
             }}
           >
-            {user?.name || "My Profile"}
+            <Box
+              component="span"
+              sx={{
+                fontSize: 13, fontWeight: 600, color: D.nameFg,
+                whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis",
+              }}
+            >
+              {user?.name || "My Profile"}
+            </Box>
+            <Box
+              component="span"
+              sx={{
+                fontSize: 10.5, fontWeight: 600, color: "#8E6B32",
+                whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis",
+              }}
+            >
+              {roleTitle}
+            </Box>
           </Box>
         </Box>
       </RailTooltip>
 
       <Divider sx={{ borderColor: D.border, my: 0.5, mx: 1 }} />
 
-      {/* Primary navigation */}
+      {/* Founder Network section */}
+      <Box
+        sx={{
+          mt: 0.5, mb: 0.25, mx: 1, px: 1.25,
+          fontSize: 10.5, fontWeight: 700, letterSpacing: "0.08em",
+          color: D.sectionLabel, textTransform: "uppercase",
+          whiteSpace: "nowrap", overflow: "hidden",
+          opacity: collapsed ? 0 : 1,
+          maxHeight: collapsed ? 0 : 20,
+          transition: labelTransition,
+        }}
+      >
+        Founder Network
+      </Box>
+      <NavItem icon={Compass} label="Founder Network" href="/founder-network" active={isActive("/founder-network")} collapsed={collapsed} reducedMotion={reducedMotion} />
+
+      {/* Builder Workspace section */}
+      <Box
+        sx={{
+          mt: 1, mb: 0.25, mx: 1, px: 1.25,
+          fontSize: 10.5, fontWeight: 700, letterSpacing: "0.08em",
+          color: D.sectionLabel, textTransform: "uppercase",
+          whiteSpace: "nowrap", overflow: "hidden",
+          opacity: collapsed ? 0 : 1,
+          maxHeight: collapsed ? 0 : 20,
+          transition: labelTransition,
+        }}
+      >
+        Workspace
+      </Box>
       <NavItem icon={Trophy}      label="My Completed Projects" href="/my-completed" active={isActive("/my-completed")} collapsed={collapsed} reducedMotion={reducedMotion} />
       <NavItem icon={ShoppingBag} label="Marketplace"           href="/marketplace"  active={isActive("/marketplace")}  collapsed={collapsed} reducedMotion={reducedMotion} />
       <NavItem icon={Briefcase}   label="My Portfolio"          href="/my-portfolio" active={isActive("/my-portfolio")} collapsed={collapsed} reducedMotion={reducedMotion} />
@@ -314,7 +365,7 @@ export default function Sidebar() {
       <NavItem icon={Monitor}     label="Syncro Desktop App"    href="/desktop"      active={isActive("/desktop")}      collapsed={collapsed} reducedMotion={reducedMotion} />
       <NavItem icon={SettingsIcon} label="Settings"             href="/settings"     active={isActive("/settings")}     collapsed={collapsed} reducedMotion={reducedMotion} />
 
-      {/* Admin section (gated) */}
+      {/* Governance & Admin section (strictly RBAC-gated) */}
       {showAdminSection && (
         <>
           <Box
@@ -328,8 +379,11 @@ export default function Sidebar() {
               transition: labelTransition,
             }}
           >
-            Admin
+            Governance &amp; Admin
           </Box>
+          {isAdmin && (
+            <NavItem icon={UserCheck}      label="Founder Trust & RBAC" href="/founder-network?tab=governance" active={false} collapsed={collapsed} reducedMotion={reducedMotion} />
+          )}
           {isAdmin && (
             <NavItem icon={ShieldCheck}    label="Admin Panel"          href="/admin/dashboard"    active={isActive("/admin/dashboard")}    collapsed={collapsed} reducedMotion={reducedMotion} />
           )}

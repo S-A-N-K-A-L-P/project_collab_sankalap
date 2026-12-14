@@ -1,18 +1,19 @@
 import { NextResponse } from "next/server";
 import dbConnect from "@/lib/mongodb";
-import { getMobileSession } from "@/lib/mobileAuth";
+import { requireFounderSession } from "@/lib/founderAuth";
 import FounderProfile from "@/models/FounderProfile";
 import FounderPitch from "@/models/FounderPitch";
+import User from "@/models/User";
 import { isHiddenByStealth, scoreFounderCompatibility } from "@/lib/founderMatching";
 
 /**
  * GET /api/founders/discover
  * Vertical-scoped founder matching sorted by deterministic Co-Founder Compatibility Score.
- * Query params: vertical, role, stage, commitment, q
+ * Works seamlessly for both NextAuth web sessions and Flutter Bearer JWT sessions.
  */
 export async function GET(req: Request) {
   try {
-    const session = getMobileSession(req);
+    const session = await requireFounderSession(req);
     const { searchParams } = new URL(req.url);
     const vertical = (searchParams.get("vertical") || "").trim();
     const role = (searchParams.get("role") || "").trim();
@@ -53,14 +54,20 @@ export async function GET(req: Request) {
       }).lean(),
     ]);
 
+    const candidateUserIds = candidates.map((c) => c.userId);
+    const userRecords = await User.find({ _id: { $in: candidateUserIds } })
+      .select("role")
+      .lean<Array<{ _id: unknown; role?: string }>>();
+    const roleByUser = new Map(userRecords.map((u) => [String(u._id), u.role || "user"]));
+
     const pitchByOther = new Map<string, { status: string; direction: "sent" | "received" }>();
     for (const p of pitches) {
       const from = String(p.fromUserId);
       const to = String(p.toUserId);
       if (from === session.id) {
-        pitchByOther.set(to, { status: p.status, direction: "sent" });
+        pitchByOther.set(to, { status: String(p.status), direction: "sent" });
       } else {
-        pitchByOther.set(from, { status: p.status, direction: "received" });
+        pitchByOther.set(from, { status: String(p.status), direction: "received" });
       }
     }
 
@@ -112,6 +119,7 @@ export async function GET(req: Request) {
         return {
           ...c,
           stealthDomains: undefined,
+          platformRole: roleByUser.get(String(c.userId)) || "user",
           compatibility,
           pitchState,
         };
@@ -120,6 +128,7 @@ export async function GET(req: Request) {
 
     return NextResponse.json({
       total: ranked.length,
+      capabilities: session.capabilities,
       founders: ranked,
     });
   } catch (error: unknown) {

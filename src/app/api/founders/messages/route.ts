@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import dbConnect from "@/lib/mongodb";
-import { getMobileSession } from "@/lib/mobileAuth";
+import { requireFounderSession } from "@/lib/founderAuth";
 import FounderPitch from "@/models/FounderPitch";
 import FounderMessage, { founderConversationKey } from "@/models/FounderMessage";
 
@@ -17,7 +17,7 @@ async function requireAcceptedMatch(userA: string, userB: string) {
 
 export async function GET(req: Request) {
   try {
-    const session = getMobileSession(req);
+    const session = await requireFounderSession(req);
     const otherId = new URL(req.url).searchParams.get("with") || "";
     if (!otherId) {
       return NextResponse.json({ message: "Missing 'with' userId" }, { status: 400 });
@@ -50,7 +50,7 @@ export async function GET(req: Request) {
 
 export async function POST(req: Request) {
   try {
-    const session = getMobileSession(req);
+    const session = await requireFounderSession(req);
     const body = await req.json();
     const toUserId = String(body.toUserId ?? "").trim();
     const text = String(body.text ?? "").trim().slice(0, 2000);
@@ -84,6 +84,9 @@ export async function POST(req: Request) {
     );
   } catch (error: unknown) {
     const msg = error instanceof Error ? error.message : "Could not send message";
-    return NextResponse.json({ message: msg }, { status: msg.includes("Authorization") ? 401 : 400 });
+    return NextResponse.json(
+      { message: msg },
+      { status: msg.includes("Authentication") ? 401 : 400 }
+    );
   }
 }

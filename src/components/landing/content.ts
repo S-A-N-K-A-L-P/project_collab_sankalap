@@ -121,7 +121,7 @@ export const SYNCRO_HIGHLIGHTS: SyncroHighlight[] = [
 export const NAV_LINKS = [
   { label: "About us", href: "/about" },
   { label: "What we build", href: "/#focus" },
-  { label: "How it works", href: "/#how-it-works" },
+  { label: "Founder Network", href: "/founders" },
   { label: "Syncro Git", href: "/#syncro-git" },
   { label: "Projects", href: "/#projects" },
 ];

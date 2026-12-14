@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import dbConnect from "@/lib/mongodb";
-import { getMobileSession } from "@/lib/mobileAuth";
+import { requireFounderSession } from "@/lib/founderAuth";
 import FounderProfile from "@/models/FounderProfile";
 import FounderPitch from "@/models/FounderPitch";
 import { type FounderMatchInput, scoreFounderCompatibility } from "@/lib/founderMatching";
@@ -16,7 +16,7 @@ interface LeanPitchRecord {
 /** GET /api/founders/pitches — incoming, sent, and matched founders */
 export async function GET(req: Request) {
   try {
-    const session = getMobileSession(req);
+    const session = await requireFounderSession(req);
     await dbConnect();
 
     const pitches = await FounderPitch.find({
@@ -35,7 +35,7 @@ export async function GET(req: Request) {
       .lean();
     const profileMap = new Map(profiles.map((p) => [String(p.userId), p]));
 
-    const enrich = (p: (typeof pitches)[number]) => {
+    const enrich = (p: LeanPitchRecord) => {
       const isMine = String(p.fromUserId) === session.id;
       const otherId = isMine ? String(p.toUserId) : String(p.fromUserId);
       return {
@@ -50,6 +50,7 @@ export async function GET(req: Request) {
       incoming: enriched.filter((p) => p.direction === "received" && p.status === "pending"),
       sent: enriched.filter((p) => p.direction === "sent" && p.status === "pending"),
       matches: enriched.filter((p) => p.status === "accepted"),
+      capabilities: session.capabilities,
     });
   } catch (error: unknown) {
     const msg = error instanceof Error ? error.message : "Unauthorized";
@@ -57,10 +58,10 @@ export async function GET(req: Request) {
   }
 }
 
-/** POST /api/founders/pitches — send a structured 3-prompt co-founder pitch */
+/** POST /api/founders/pitches — send a structured 3-prompt pitch with RBAC quota enforcement */
 export async function POST(req: Request) {
   try {
-    const session = getMobileSession(req);
+    const session = await requireFounderSession(req);
     const body = await req.json();
     const toUserId = String(body.toUserId ?? "").trim();
     const whyAlign = String(body.whyAlign ?? "").trim();
@@ -75,6 +76,25 @@ export async function POST(req: Request) {
     }
 
     await dbConnect();
+
+    // Enforce role-based active pitch quota
+    const limit = session.capabilities.maxActivePitches;
+    if (limit !== null) {
+      const activeCount = await FounderPitch.countDocuments({
+        fromUserId: session.id,
+        status: "pending",
+        toUserId: { $ne: toUserId },
+      });
+      if (activeCount >= limit) {
+        return NextResponse.json(
+          {
+            message: `${session.capabilities.roleLabel} accounts can keep up to ${limit} active outgoing pitches. Withdraw an old pitch or upgrade to SANKALP Member / Founder Pro.`,
+          },
+          { status: 403 }
+        );
+      }
+    }
+
     const [mine, theirs] = await Promise.all([
       FounderProfile.findOne({ userId: session.id }).lean<FounderMatchInput | null>(),
       FounderProfile.findOne({ userId: toUserId }).lean<FounderMatchInput | null>(),
@@ -106,14 +126,17 @@ export async function POST(req: Request) {
     return NextResponse.json({ pitch }, { status: 201 });
   } catch (error: unknown) {
     const msg = error instanceof Error ? error.message : "Could not send pitch";
-    return NextResponse.json({ message: msg }, { status: msg.includes("Authorization") ? 401 : 400 });
+    return NextResponse.json(
+      { message: msg },
+      { status: msg.includes("Authentication") ? 401 : 400 }
+    );
   }
 }
 
 /** PATCH /api/founders/pitches — accept, decline, or withdraw a pitch */
 export async function PATCH(req: Request) {
   try {
-    const session = getMobileSession(req);
+    const session = await requireFounderSession(req);
     const { pitchId, action } = await req.json();
     if (!pitchId || !["accept", "decline", "withdraw"].includes(action)) {
       return NextResponse.json({ message: "Valid pitchId and action are required." }, { status: 400 });
@@ -142,6 +165,9 @@ export async function PATCH(req: Request) {
     return NextResponse.json({ pitch });
   } catch (error: unknown) {
     const msg = error instanceof Error ? error.message : "Failed to update pitch";
-    return NextResponse.json({ message: msg }, { status: msg.includes("Authorization") ? 401 : 400 });
+    return NextResponse.json(
+      { message: msg },
+      { status: msg.includes("Authentication") ? 401 : 400 }
+    );
   }
 }

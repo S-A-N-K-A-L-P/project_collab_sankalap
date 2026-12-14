@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import dbConnect from "@/lib/mongodb";
 import FounderProfile from "@/models/FounderProfile";
@@ -21,12 +22,6 @@ interface ExperienceItem {
   highlight?: string;
 }
 
-interface EducationItem {
-  institution: string;
-  degree?: string;
-  year?: string;
-}
-
 interface DossierRecord {
   handle: string;
   fullName: string;
@@ -34,10 +29,7 @@ interface DossierRecord {
   city?: string;
   remoteOk?: boolean;
   archetype: string;
-  yearsExperience?: number;
   primaryVertical: string;
-  secondaryVerticals?: string[];
-  subDomainTags?: string[];
   startupName?: string;
   thesis?: string;
   stage?: string;
@@ -47,11 +39,7 @@ interface DossierRecord {
   equityRange?: string;
   tractionCards?: TractionItem[];
   experience?: ExperienceItem[];
-  education?: EducationItem[];
   skills?: string[];
-  linkedinUrl?: string;
-  githubUrl?: string;
-  websiteUrl?: string;
   themeId?: string;
   verifiedSources?: {
     github?: boolean;
@@ -80,15 +68,28 @@ export default async function PublicFounderDossierPage({
     notFound();
   }
 
-  const isLight =
-    profile.themeId === "alabaster" || profile.themeId === "swiss_minimal";
-  const pageBg = isLight ? "#F7F4EE" : "#0C0E12";
-  const cardBg = isLight ? "#FFFFFF" : "#151922";
-  const textPrimary = isLight ? "#12151C" : "#F5F2EB";
-  const textMuted = isLight ? "#555B68" : "#9BA3B4";
-  const borderCol = isLight ? "#E2DDD2" : "#242B38";
-  const accent =
-    profile.themeId === "fintech_ledger" ? "#1F7A5C" : "#C8A96E";
+  const isDark =
+    profile.themeId === "obsidian" || profile.themeId === "fintech_ledger";
+  const pageBg = isDark
+    ? profile.themeId === "fintech_ledger"
+      ? "#0C1714"
+      : "#11141B"
+    : "#FAF8F3";
+  const cardBg = isDark
+    ? profile.themeId === "fintech_ledger"
+      ? "#12231E"
+      : "#181D27"
+    : "#FFFFFF";
+  const textPrimary = isDark ? "#F5F2EB" : "#181A1F";
+  const textMuted = isDark ? "#A0A8B8" : "#565C68";
+  const borderCol = isDark ? "#2A3242" : "#E9E3D8";
+  const accent = isDark
+    ? profile.themeId === "fintech_ledger"
+      ? "#29A87B"
+      : "#C8A96E"
+    : "#8E6B32";
+  const mintBg = isDark ? "rgba(41,168,123,0.16)" : "#E3F4EC";
+  const mintText = isDark ? "#5CD3A8" : "#157A52";
 
   return (
     <main
@@ -96,42 +97,72 @@ export default async function PublicFounderDossierPage({
         minHeight: "100vh",
         backgroundColor: pageBg,
         color: textPrimary,
-        padding: "40px 20px",
+        padding: "36px 20px 64px",
         fontFamily: "system-ui, -apple-system, BlinkMacSystemFont, sans-serif",
       }}
     >
-      <div style={{ maxWidth: 820, margin: "0 auto" }}>
-        <div
+      <div style={{ maxWidth: 800, margin: "0 auto" }}>
+        <header
           style={{
             display: "flex",
             justifyContent: "space-between",
             alignItems: "center",
+            flexWrap: "wrap",
+            gap: 12,
             marginBottom: 24,
-            fontSize: 12,
-            letterSpacing: "0.14em",
-            textTransform: "uppercase",
-            color: accent,
           }}
         >
-          <span>Sankalp Founders · Executive Dossier</span>
-          <span>@{profile.handle}</span>
-        </div>
+          <Link
+            href="/founders"
+            style={{
+              textDecoration: "none",
+              color: textPrimary,
+              display: "flex",
+              alignItems: "center",
+              gap: 10,
+            }}
+          >
+            <strong style={{ letterSpacing: "0.08em", fontSize: 15 }}>SANKALP</strong>
+            <span style={{ color: borderCol }}>|</span>
+            <span style={{ fontStyle: "italic", fontSize: 13, color: textMuted }}>
+              Founder Network
+            </span>
+          </Link>
+          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            <span style={{ fontSize: 12.5, color: accent, fontWeight: 600 }}>
+              @{profile.handle}
+            </span>
+            <Link
+              href="/founder-network"
+              style={{
+                backgroundColor: accent,
+                color: isDark ? "#11141B" : "#FFFFFF",
+                textDecoration: "none",
+                borderRadius: 999,
+                padding: "7px 14px",
+                fontSize: 12,
+                fontWeight: 600,
+              }}
+            >
+              Pitch on SANKALP →
+            </Link>
+          </div>
+        </header>
 
         <section
           style={{
             backgroundColor: cardBg,
             border: `1px solid ${borderCol}`,
             borderRadius: 20,
-            padding: 32,
-            marginBottom: 20,
+            padding: 28,
+            marginBottom: 16,
           }}
         >
           <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 14 }}>
             <span
               style={{
-                backgroundColor: `${accent}22`,
-                color: accent,
-                border: `1px solid ${accent}66`,
+                backgroundColor: mintBg,
+                color: mintText,
                 borderRadius: 999,
                 padding: "4px 12px",
                 fontSize: 12,
@@ -164,13 +195,27 @@ export default async function PublicFounderDossierPage({
                 {profile.stage}
               </span>
             )}
+            {profile.verifiedSources?.sankalpVerified && (
+              <span
+                style={{
+                  backgroundColor: mintBg,
+                  color: mintText,
+                  borderRadius: 999,
+                  padding: "4px 12px",
+                  fontSize: 12,
+                  fontWeight: 700,
+                }}
+              >
+                ✓ SANKALP Verified
+              </span>
+            )}
           </div>
 
-          <h1 style={{ fontSize: 34, margin: "0 0 8px", fontWeight: 700 }}>
+          <h1 style={{ fontSize: 32, margin: "0 0 6px", fontWeight: 700 }}>
             {profile.fullName}
           </h1>
           {profile.headline && (
-            <p style={{ fontSize: 17, color: textMuted, margin: "0 0 18px" }}>
+            <p style={{ fontSize: 16, color: textMuted, margin: "0 0 14px" }}>
               {profile.headline}
             </p>
           )}
@@ -184,23 +229,22 @@ export default async function PublicFounderDossierPage({
           {profile.thesis && (
             <div
               style={{
-                marginTop: 22,
-                paddingTop: 20,
+                marginTop: 20,
+                paddingTop: 18,
                 borderTop: `1px solid ${borderCol}`,
               }}
             >
               <div
                 style={{
-                  fontSize: 11,
-                  letterSpacing: "0.14em",
-                  textTransform: "uppercase",
-                  color: accent,
-                  marginBottom: 8,
+                  fontSize: 12,
+                  fontWeight: 700,
+                  color: textPrimary,
+                  marginBottom: 6,
                 }}
               >
-                Startup Thesis {profile.startupName ? `· ${profile.startupName}` : ""}
+                Startup thesis {profile.startupName ? `· ${profile.startupName}` : ""}
               </div>
-              <p style={{ margin: 0, lineHeight: 1.65, fontSize: 15 }}>
+              <p style={{ margin: 0, lineHeight: 1.65, fontSize: 14.5, color: textMuted }}>
                 {profile.thesis}
               </p>
             </div>
@@ -213,29 +257,22 @@ export default async function PublicFounderDossierPage({
               backgroundColor: cardBg,
               border: `1px solid ${borderCol}`,
               borderRadius: 20,
-              padding: 28,
-              marginBottom: 20,
+              padding: 26,
+              marginBottom: 16,
             }}
           >
-            <h2
-              style={{
-                fontSize: 12,
-                letterSpacing: "0.14em",
-                textTransform: "uppercase",
-                color: accent,
-                margin: "0 0 16px",
-              }}
-            >
-              Proof of Work & Traction
+            <h2 style={{ fontSize: 16, fontWeight: 700, margin: "0 0 14px" }}>
+              Proof of work
             </h2>
-            <div style={{ display: "grid", gap: 12 }}>
+            <div style={{ display: "grid", gap: 10 }}>
               {profile.tractionCards!.map((card) => (
                 <div
                   key={card.id}
                   style={{
                     border: `1px solid ${borderCol}`,
                     borderRadius: 14,
-                    padding: 16,
+                    padding: 14,
+                    backgroundColor: pageBg,
                   }}
                 >
                   <div
@@ -246,15 +283,18 @@ export default async function PublicFounderDossierPage({
                       alignItems: "baseline",
                     }}
                   >
-                    <strong>{card.title}</strong>
+                    <strong style={{ fontSize: 14 }}>
+                      {card.verified ? "✓ " : ""}
+                      {card.title}
+                    </strong>
                     {card.metric && (
-                      <span style={{ color: accent, fontSize: 13, fontWeight: 600 }}>
+                      <span style={{ color: accent, fontSize: 12.5, fontWeight: 700 }}>
                         {card.metric}
                       </span>
                     )}
                   </div>
                   {card.description && (
-                    <p style={{ margin: "6px 0 0", fontSize: 14, color: textMuted }}>
+                    <p style={{ margin: "6px 0 0", fontSize: 13.5, color: textMuted }}>
                       {card.description}
                     </p>
                   )}
@@ -270,32 +310,24 @@ export default async function PublicFounderDossierPage({
               backgroundColor: cardBg,
               border: `1px solid ${borderCol}`,
               borderRadius: 20,
-              padding: 28,
-              marginBottom: 20,
+              padding: 26,
+              marginBottom: 16,
             }}
           >
-            <h2
-              style={{
-                fontSize: 12,
-                letterSpacing: "0.14em",
-                textTransform: "uppercase",
-                color: accent,
-                margin: "0 0 16px",
-              }}
-            >
-              Operating Experience
+            <h2 style={{ fontSize: 16, fontWeight: 700, margin: "0 0 14px" }}>
+              Operating experience
             </h2>
-            <div style={{ display: "grid", gap: 14 }}>
+            <div style={{ display: "grid", gap: 12 }}>
               {profile.experience!.map((item, idx) => (
                 <div key={`${item.company}-${idx}`}>
-                  <div style={{ display: "flex", justifyContent: "space-between" }}>
-                    <strong>
+                  <div style={{ display: "flex", justifyContent: "space-between", gap: 10 }}>
+                    <strong style={{ fontSize: 14 }}>
                       {item.role} · {item.company}
                     </strong>
-                    <span style={{ fontSize: 13, color: textMuted }}>{item.period}</span>
+                    <span style={{ fontSize: 12.5, color: textMuted }}>{item.period}</span>
                   </div>
                   {item.highlight && (
-                    <p style={{ margin: "4px 0 0", fontSize: 14, color: textMuted }}>
+                    <p style={{ margin: "4px 0 0", fontSize: 13.5, color: textMuted }}>
                       {item.highlight}
                     </p>
                   )}
@@ -305,33 +337,53 @@ export default async function PublicFounderDossierPage({
           </section>
         )}
 
-        {(profile.lookingForRoles?.length ?? 0) > 0 && (
+        {((profile.lookingForRoles?.length ?? 0) > 0 || (profile.skills?.length ?? 0) > 0) && (
           <section
             style={{
               backgroundColor: cardBg,
               border: `1px solid ${borderCol}`,
               borderRadius: 20,
-              padding: 28,
+              padding: 26,
             }}
           >
-            <h2
-              style={{
-                fontSize: 12,
-                letterSpacing: "0.14em",
-                textTransform: "uppercase",
-                color: accent,
-                margin: "0 0 12px",
-              }}
-            >
-              Looking For Co-Founder
-            </h2>
-            <p style={{ margin: "0 0 8px", fontWeight: 600 }}>
-              {profile.lookingForRoles!.join(" · ")}
-            </p>
-            {profile.lookingForNote && (
-              <p style={{ margin: 0, fontSize: 14, color: textMuted }}>
-                {profile.lookingForNote}
-              </p>
+            {(profile.lookingForRoles?.length ?? 0) > 0 && (
+              <div style={{ marginBottom: (profile.skills?.length ?? 0) > 0 ? 18 : 0 }}>
+                <h2 style={{ fontSize: 15, fontWeight: 700, margin: "0 0 8px" }}>
+                  Looking for co-founder
+                </h2>
+                <p style={{ margin: "0 0 6px", fontWeight: 600, fontSize: 14 }}>
+                  {profile.lookingForRoles!.join(" · ")}
+                </p>
+                {profile.lookingForNote && (
+                  <p style={{ margin: 0, fontSize: 13.5, color: textMuted }}>
+                    {profile.lookingForNote}
+                  </p>
+                )}
+              </div>
+            )}
+
+            {(profile.skills?.length ?? 0) > 0 && (
+              <div>
+                <h3 style={{ fontSize: 13, fontWeight: 700, margin: "0 0 8px", color: textMuted }}>
+                  Skills
+                </h3>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                  {profile.skills!.map((skill) => (
+                    <span
+                      key={skill}
+                      style={{
+                        border: `1px solid ${borderCol}`,
+                        backgroundColor: pageBg,
+                        borderRadius: 8,
+                        padding: "4px 10px",
+                        fontSize: 12,
+                      }}
+                    >
+                      {skill}
+                    </span>
+                  ))}
+                </div>
+              </div>
             )}
           </section>
         )}

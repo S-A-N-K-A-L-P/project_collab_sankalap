@@ -48,8 +48,22 @@ export async function middleware(req: NextRequest) {
     return NextResponse.next();
   }
 
+  // Founder Network governance subroute requires associate/moderator/master_admin
+  if (path.startsWith("/founder-network/moderation")) {
+    if (!token) {
+      const loginUrl = new URL("/login", req.url);
+      loginUrl.searchParams.set("callbackUrl", path);
+      return NextResponse.redirect(loginUrl);
+    }
+    if (!ADMIN_ROLES.includes((token as any).role)) {
+      return NextResponse.redirect(new URL("/unauthorized", req.url));
+    }
+    return NextResponse.next();
+  }
+
   // General app protected routes
   const isProtectedRoute =
+    path.startsWith("/founder-network") ||
     path.startsWith("/feed") ||
     path.startsWith("/notifications") ||
     path.startsWith("/discover") ||
@@ -71,6 +85,7 @@ export async function middleware(req: NextRequest) {
 
 export const config = {
   matcher: [
+    "/founder-network/:path*",
     "/dashboard/:path*",
     "/feed",
     "/notifications",

@@ -1,0 +1,316 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { CheckCircle2, Eye, EyeOff, Search, ShieldCheck, UserCog } from "lucide-react";
+import { ROLE_LABELS, ROLES, type AppRole } from "@/lib/roles";
+import type { FounderCapabilities } from "@/lib/founderRbac";
+import type { ModerationResponseDto, ModerationRowDto } from "./types";
+
+interface Props {
+  capabilities: FounderCapabilities;
+  currentUserId: string;
+}
+
+export function FounderTrustConsole({ capabilities, currentUserId }: Props) {
+  const [data, setData] = useState<ModerationResponseDto | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/founders/moderation");
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.message || "Unable to load moderation queue");
+      setData(json);
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : "Failed to load");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const notify = (msg: string) => {
+    setToast(msg);
+    setTimeout(() => setToast(null), 3000);
+  };
+
+  const runAction = async (
+    row: ModerationRowDto,
+    payload: Record<string, unknown>,
+    successMsg: string
+  ) => {
+    setBusyId(row.userId);
+    try {
+      const res = await fetch("/api/founders/moderation", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ targetUserId: row.userId, ...payload }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.message || "Action failed");
+      notify(successMsg);
+      await load();
+    } catch (e: unknown) {
+      notify(e instanceof Error ? e.message : "Permission denied");
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="rounded-2xl border border-[#E9E3D8] bg-white p-8 text-center text-sm text-[#565C68]">
+        Loading Trust &amp; RBAC governance queue...
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="rounded-2xl border border-red-200 bg-red-50 p-6 text-sm text-red-700">
+        {error}
+      </div>
+    );
+  }
+
+  const rows = (data?.founders ?? []).filter((r) => {
+    if (!query.trim()) return true;
+    const hay = `${r.fullName} ${r.handle} ${r.email} ${r.primaryVertical} ${r.role}`.toLowerCase();
+    return hay.includes(query.trim().toLowerCase());
+  });
+
+  return (
+    <div className="space-y-4">
+      {toast && (
+        <div className="rounded-xl border border-[#D9C7A7] bg-[#FBF7EE] px-4 py-2.5 text-sm font-medium text-[#7B5B27]">
+          {toast}
+        </div>
+      )}
+
+      {/* Active Role Privilege Banner */}
+      <div className="rounded-2xl border border-[#D9C7A7] bg-[#FBF7EE] p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#8E6B32]">
+              <ShieldCheck className="h-4 w-4" />
+              Active Governance Scope · {capabilities.roleLabel}
+            </div>
+            <p className="mt-1 text-sm text-[#565C68]">
+              Least-privilege controls enforced server-side on every action.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2 text-xs font-semibold">
+            <span className="rounded-full bg-[#E3F4EC] px-3 py-1 text-[#157A52]">
+              ✓ Verify Proof Badges
+            </span>
+            <span
+              className={`rounded-full px-3 py-1 ${
+                capabilities.canModerateListings
+                  ? "bg-[#E3F4EC] text-[#157A52]"
+                  : "bg-[#F3EFE6] text-[#868C98]"
+              }`}
+            >
+              {capabilities.canModerateListings ? "✓" : "✕"} Delist / Restore Dossiers
+            </span>
+            <span
+              className={`rounded-full px-3 py-1 ${
+                capabilities.canManageRoles
+                  ? "bg-[#E3F4EC] text-[#157A52]"
+                  : "bg-[#F3EFE6] text-[#868C98]"
+              }`}
+            >
+              {capabilities.canManageRoles ? "✓" : "✕"} Assign Platform Roles
+            </span>
+          </div>
+        </div>
+      </div>
+
+      {/* KPI Strip */}
+      {data?.summary && (
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {[
+            { label: "Total Dossiers", value: data.summary.totalFounders },
+            { label: "Verified Founders", value: data.summary.verifiedFounders },
+            { label: "Delisted", value: data.summary.delistedFounders },
+            { label: "Total Pitches", value: data.summary.totalPitches },
+          ].map((stat) => (
+            <div
+              key={stat.label}
+              className="rounded-2xl border border-[#E9E3D8] bg-white p-4"
+            >
+              <div className="text-[11px] font-semibold uppercase tracking-wider text-[#868C98]">
+                {stat.label}
+              </div>
+              <div className="mt-1 text-2xl font-bold text-[#181A1F]">{stat.value}</div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Search Bar */}
+      <div className="relative">
+        <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#868C98]" />
+        <input
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Search founders by name, @handle, email, vertical, or role..."
+          className="w-full rounded-xl border border-[#E9E3D8] bg-white py-2.5 pl-10 pr-4 text-sm text-[#181A1F] placeholder-[#868C98] focus:border-[#8E6B32] focus:outline-none"
+        />
+      </div>
+
+      {/* Organized RBAC Table */}
+      <div className="overflow-hidden rounded-2xl border border-[#E9E3D8] bg-white">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm">
+            <thead className="border-b border-[#E9E3D8] bg-[#FAF8F3] text-xs font-semibold uppercase tracking-wider text-[#565C68]">
+              <tr>
+                <th className="px-4 py-3">Founder</th>
+                <th className="px-4 py-3">Vertical &amp; Proof</th>
+                <th className="px-4 py-3">Platform Role</th>
+                <th className="px-4 py-3 text-right">Governance Controls</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#E9E3D8]">
+              {rows.length === 0 ? (
+                <tr>
+                  <td colSpan={4} className="px-4 py-8 text-center text-[#565C68]">
+                    No founder dossiers found.
+                  </td>
+                </tr>
+              ) : (
+                rows.map((row) => {
+                  const isBusy = busyId === row.userId;
+                  return (
+                    <tr key={row.profileId} className="hover:bg-[#FAF8F3]/60">
+                      <td className="px-4 py-3.5">
+                        <div className="flex items-center gap-2">
+                          <Link
+                            href={`/founders/${row.handle}`}
+                            target="_blank"
+                            className="font-semibold text-[#181A1F] hover:text-[#8E6B32]"
+                          >
+                            {row.fullName}
+                          </Link>
+                          {!row.isListed && (
+                            <span className="rounded-full bg-red-100 px-2 py-0.5 text-[10.5px] font-semibold text-red-700">
+                              Delisted
+                            </span>
+                          )}
+                        </div>
+                        <div className="text-xs text-[#565C68]">
+                          @{row.handle} · {row.email}
+                        </div>
+                      </td>
+                      <td className="px-4 py-3.5">
+                        <div className="font-medium text-[#181A1F]">{row.primaryVertical}</div>
+                        <div className="text-xs text-[#565C68]">
+                          {row.archetype} · {row.tractionCount} proof card(s)
+                        </div>
+                      </td>
+                      <td className="px-4 py-3.5">
+                        {capabilities.canManageRoles ? (
+                          <div className="inline-flex items-center gap-1.5">
+                            <UserCog className="h-3.5 w-3.5 text-[#8E6B32]" />
+                            <select
+                              disabled={isBusy || row.userId === currentUserId}
+                              value={row.role}
+                              onChange={(e) =>
+                                runAction(
+                                  row,
+                                  { action: "role", role: e.target.value as AppRole },
+                                  `Updated ${row.fullName}'s role to ${ROLE_LABELS[e.target.value as AppRole]}`
+                                )
+                              }
+                              className="rounded-lg border border-[#E9E3D8] bg-[#FAF8F3] px-2.5 py-1 text-xs font-semibold text-[#181A1F] focus:border-[#8E6B32] focus:outline-none disabled:opacity-60"
+                            >
+                              {ROLES.map((r) => (
+                                <option key={r} value={r}>
+                                  {ROLE_LABELS[r]}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                        ) : (
+                          <span className="rounded-full bg-[#F4F1EB] px-2.5 py-1 text-xs font-semibold text-[#3E4450]">
+                            {ROLE_LABELS[row.role] || row.role}
+                          </span>
+                        )}
+                      </td>
+                      <td className="px-4 py-3.5 text-right">
+                        <div className="inline-flex flex-wrap justify-end gap-2">
+                          <button
+                            type="button"
+                            disabled={isBusy}
+                            onClick={() =>
+                              runAction(
+                                row,
+                                {
+                                  action: "verify",
+                                  sankalpVerified: !row.verifiedSources.sankalpVerified,
+                                },
+                                row.verifiedSources.sankalpVerified
+                                  ? `Removed SANKALP badge from ${row.fullName}`
+                                  : `Verified ${row.fullName}'s founder dossier`
+                              )
+                            }
+                            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
+                              row.verifiedSources.sankalpVerified
+                                ? "bg-[#E3F4EC] text-[#157A52] hover:bg-[#d2ecdf]"
+                                : "border border-[#D9C7A7] bg-white text-[#8E6B32] hover:bg-[#FBF7EE]"
+                            }`}
+                          >
+                            <CheckCircle2 className="h-3.5 w-3.5" />
+                            {row.verifiedSources.sankalpVerified ? "Verified" : "Verify"}
+                          </button>
+
+                          {capabilities.canModerateListings && (
+                            <button
+                              type="button"
+                              disabled={isBusy}
+                              onClick={() =>
+                                runAction(
+                                  row,
+                                  { action: "visibility", isListed: !row.isListed },
+                                  row.isListed
+                                    ? `Delisted ${row.fullName} from discovery`
+                                    : `Restored ${row.fullName} to discovery`
+                                )
+                              }
+                              className="inline-flex items-center gap-1.5 rounded-full border border-[#E9E3D8] bg-white px-3 py-1.5 text-xs font-semibold text-[#565C68] hover:border-[#8E6B32] hover:text-[#181A1F]"
+                            >
+                              {row.isListed ? (
+                                <>
+                                  <EyeOff className="h-3.5 w-3.5" />
+                                  Delist
+                                </>
+                              ) : (
+                                <>
+                                  <Eye className="h-3.5 w-3.5" />
+                                  Restore
+                                </>
+                              )}
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
+}
