@@ -5,6 +5,14 @@ import FounderProfile from "@/models/FounderProfile";
 import FounderPitch from "@/models/FounderPitch";
 import { type FounderMatchInput, scoreFounderCompatibility } from "@/lib/founderMatching";
 
+interface LeanPitchRecord {
+  _id: unknown;
+  fromUserId: unknown;
+  toUserId: unknown;
+  status: string;
+  [key: string]: unknown;
+}
+
 /** GET /api/founders/pitches — incoming, sent, and matched founders */
 export async function GET(req: Request) {
   try {
@@ -15,7 +23,7 @@ export async function GET(req: Request) {
       $or: [{ fromUserId: session.id }, { toUserId: session.id }],
     })
       .sort({ updatedAt: -1 })
-      .lean();
+      .lean<LeanPitchRecord[]>();
 
     const otherIds = Array.from(
       new Set(
