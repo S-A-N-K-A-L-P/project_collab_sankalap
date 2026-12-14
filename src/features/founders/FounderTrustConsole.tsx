@@ -2,7 +2,18 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { CheckCircle2, Eye, EyeOff, Search, ShieldCheck, UserCog } from "lucide-react";
+import {
+  Check,
+  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  Eye,
+  EyeOff,
+  Minus,
+  Search,
+  ShieldCheck,
+  UserCog,
+} from "lucide-react";
 import { ROLE_LABELS, ROLES, type AppRole } from "@/lib/roles";
 import type { FounderCapabilities } from "@/lib/founderRbac";
 import type { ModerationResponseDto, ModerationRowDto } from "./types";
@@ -19,6 +30,7 @@ export function FounderTrustConsole({ capabilities, currentUserId }: Props) {
   const [query, setQuery] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const [showPolicy, setShowPolicy] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -133,6 +145,100 @@ export function FounderTrustConsole({ capabilities, currentUserId }: Props) {
             </span>
           </div>
         </div>
+      </div>
+
+      {/* Collapsible Executive RBAC Policy Matrix (Admin/Moderator/Associate Only) */}
+      <div className="overflow-hidden rounded-2xl border border-[#E9E3D8] bg-white">
+        <button
+          type="button"
+          onClick={() => setShowPolicy((v) => !v)}
+          className="flex w-full items-center justify-between px-5 py-3.5 text-left transition-colors hover:bg-[#FAF8F3]"
+        >
+          <div className="flex items-center gap-2.5">
+            <span className="text-sm font-bold text-[#181A1F]">Role policy reference</span>
+            <span className="rounded-full bg-[#F4F1EB] px-2.5 py-0.5 text-[11px] font-semibold text-[#565C68]">
+              5 tiers
+            </span>
+          </div>
+          <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#8E6B32]">
+            {showPolicy ? "Hide matrix" : "View policy matrix"}
+            {showPolicy ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+          </span>
+        </button>
+
+        {showPolicy && (
+          <div className="overflow-x-auto border-t border-[#E9E3D8]">
+            <table className="w-full text-left text-xs">
+              <thead className="border-b border-[#E9E3D8] bg-[#FAF8F3] text-[11px] font-semibold uppercase tracking-wider text-[#565C68]">
+                <tr>
+                  <th className="px-5 py-3">Role</th>
+                  <th className="px-4 py-3 text-center">Pitches</th>
+                  <th className="px-4 py-3 text-center">Stealth</th>
+                  <th className="px-4 py-3 text-center">Verify Proof</th>
+                  <th className="px-4 py-3 text-center">Delist</th>
+                  <th className="px-4 py-3 text-center">Assign Roles</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#E9E3D8]">
+                {[
+                  { id: "user", label: "User", pitches: "3", stealth: "1", verify: false, delist: false, roles: false },
+                  { id: "sankalp_member", label: "SANKALP Member", pitches: "10", stealth: "3", verify: false, delist: false, roles: false },
+                  { id: "sankalp_associate", label: "SANKALP Associate", pitches: "Unlimited", stealth: "Unlimited", verify: true, delist: false, roles: false },
+                  { id: "platform_moderator", label: "Platform Moderator", pitches: "Unlimited", stealth: "Unlimited", verify: true, delist: true, roles: false },
+                  { id: "master_admin", label: "Master Admin", pitches: "Unlimited", stealth: "Unlimited", verify: true, delist: true, roles: true },
+                ].map((tier) => {
+                  const isMine = capabilities.role === tier.id;
+                  const BoolIcon = ({ ok }: { ok: boolean }) =>
+                    ok ? (
+                      <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-[#E3F4EC] text-[#157A52]">
+                        <Check className="h-3.5 w-3.5" strokeWidth={2.5} />
+                      </span>
+                    ) : (
+                      <span className="inline-flex h-5 w-5 items-center justify-center text-[#C4C8D0]">
+                        <Minus className="h-3.5 w-3.5" />
+                      </span>
+                    );
+                  return (
+                    <tr
+                      key={tier.id}
+                      className={isMine ? "bg-[#FBF7EE]" : "hover:bg-[#FAF8F3]/70"}
+                    >
+                      <td className="px-5 py-3.5">
+                        <div className="flex items-center gap-2">
+                          <span className="font-semibold text-[#181A1F]">{tier.label}</span>
+                          {isMine && (
+                            <span className="rounded-full bg-[#F4ECE0] px-2 py-0.5 text-[10px] font-bold text-[#7B5B27] ring-1 ring-[#D9C7A7]">
+                              Current
+                            </span>
+                          )}
+                        </div>
+                      </td>
+                      <td className="px-4 py-3.5 text-center">
+                        <span className="rounded-md bg-[#F4F1EB] px-2 py-0.5 font-semibold text-[#3E4450] tabular-nums">
+                          {tier.pitches}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3.5 text-center">
+                        <span className="rounded-md bg-[#F4F1EB] px-2 py-0.5 font-semibold text-[#3E4450] tabular-nums">
+                          {tier.stealth}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3.5 text-center">
+                        <BoolIcon ok={tier.verify} />
+                      </td>
+                      <td className="px-4 py-3.5 text-center">
+                        <BoolIcon ok={tier.delist} />
+                      </td>
+                      <td className="px-4 py-3.5 text-center">
+                        <BoolIcon ok={tier.roles} />
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
 
       {/* KPI Strip */}

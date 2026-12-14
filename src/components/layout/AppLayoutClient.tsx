@@ -1,5 +1,6 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { Box } from "@mui/material";
 import TopNav    from "./TopNav";
 import Sidebar   from "./Sidebar";
@@ -8,6 +9,9 @@ import { useLayout } from "@/context/LayoutContext";
 import { TOP_NAV_HEIGHT, SIDEBAR_COLLAPSED_WIDTH, SIDEBAR_EXPANDED_WIDTH } from "./constants";
 
 export default function AppLayoutClient({ children, wide = false, hideRightPanel = false }: { children: React.ReactNode; wide?: boolean; hideRightPanel?: boolean }) {
+  const pathname = usePathname();
+  const isFounderWorkspace = pathname?.startsWith("/founder-network") ?? false;
+  const effectiveHideRight = hideRightPanel || isFounderWorkspace;
   const { isRightPanelCollapsed, isSidebarCollapsed } = useLayout();
   const sidebarWidth = isSidebarCollapsed ? SIDEBAR_COLLAPSED_WIDTH : SIDEBAR_EXPANDED_WIDTH;
 
@@ -53,8 +57,14 @@ export default function AppLayoutClient({ children, wide = false, hideRightPanel
           <Box
             sx={{
               width: "100%",
-              maxWidth: wide ? "1440px" : (isRightPanelCollapsed ? "1280px" : "860px"),
-              p: wide ? { xs: 2, md: 3, xl: 4 } : { xs: 3, lg: 4 },
+              maxWidth: wide
+                ? "1440px"
+                : isFounderWorkspace
+                  ? "1080px"
+                  : isRightPanelCollapsed
+                    ? "1280px"
+                    : "860px",
+              p: wide ? { xs: 2, md: 3, xl: 4 } : { xs: 2.5, md: 3.5, lg: 4 },
               transition: "max-width 240ms cubic-bezier(0.4, 0, 0.2, 1)",
             }}
           >
@@ -65,16 +75,16 @@ export default function AppLayoutClient({ children, wide = false, hideRightPanel
         {/* ── Collapsible right panel ─────────────────────── */}
         <Box
           sx={{
-            width: hideRightPanel || isRightPanelCollapsed ? 0 : 300,
-            opacity: hideRightPanel || isRightPanelCollapsed ? 0 : 1,
+            width: effectiveHideRight || isRightPanelCollapsed ? 0 : 300,
+            opacity: effectiveHideRight || isRightPanelCollapsed ? 0 : 1,
             overflow: "hidden",
-            pointerEvents: hideRightPanel || isRightPanelCollapsed ? "none" : "auto",
+            pointerEvents: effectiveHideRight || isRightPanelCollapsed ? "none" : "auto",
             transition: "width 240ms cubic-bezier(0.4, 0, 0.2, 1), opacity 200ms",
             display: { xs: "none", xl: "block" },
             flexShrink: 0,
           }}
         >
-          <RightPanel />
+          {!effectiveHideRight && <RightPanel />}
         </Box>
       </Box>
     </Box>

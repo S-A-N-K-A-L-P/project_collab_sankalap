@@ -5,19 +5,25 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
   ArrowRight,
+  BadgeCheck,
   Briefcase,
   Calendar,
   CheckCircle2,
   ChevronRight,
+  Circle,
+  Code2,
   Compass,
   Crown,
   ExternalLink,
   Eye,
   Handshake,
+  Layers,
+  Mail,
   MessageSquare,
   Package,
   Pencil,
   Plus,
+  PlusCircle,
   Search,
   Send,
   Share2,
@@ -1151,68 +1157,95 @@ export function FounderNetworkWorkspace() {
           </div>
         )}
 
-        {/* ── TAB 4: TRUST & PRIVACY VAULT + RBAC MATRIX ──────────────────── */}
+        {/* ── TAB 4: TRUST & PRIVACY VAULT ────────────────────────────────── */}
         {tab === "vault" && me && (
           <div className="mx-auto max-w-3xl space-y-4">
             <h1 className="text-2xl font-bold tracking-tight text-[#181A1F]">
               Trust &amp; privacy
             </h1>
 
-            {/* Card 1: Verification & Identity */}
+            {/* Card 1: Verification & Identity (with crisp icons & status pills matching mockup) */}
             <section className="divide-y divide-[#E9E3D8] rounded-2xl border border-[#E9E3D8] bg-white">
               <div className="px-5 py-4 text-base font-bold text-[#181A1F]">
                 Verification &amp; identity
               </div>
               {[
                 {
+                  icon: Code2,
                   label: "GitHub identity",
                   status: me.verifiedSources?.github ? "Connected" : "Not connected",
-                  ok: Boolean(me.verifiedSources?.github),
+                  kind: me.verifiedSources?.github ? ("ok" as const) : ("neutral" as const),
                   action: () => setTab("dossier"),
                 },
                 {
+                  icon: Layers,
                   label: "Shipped proof",
                   status: "Add evidence",
-                  ok: false,
-                  bronze: true,
+                  kind: "action" as const,
                   action: handleImportSankalp,
                 },
                 {
-                  label: `Work email (${email})`,
+                  icon: Mail,
+                  label: `Work email`,
+                  sublabel: email,
                   status: me.verifiedSources?.workEmail ? "Verified" : "Not verified",
-                  ok: Boolean(me.verifiedSources?.workEmail),
-                  action: () => notify("Email verification is reviewed by SANKALP Associates."),
+                  kind: me.verifiedSources?.workEmail ? ("ok" as const) : ("neutral" as const),
+                  action: () => notify("Work email verification is reviewed by SANKALP Associates."),
                 },
                 {
+                  icon: BadgeCheck,
                   label: "LinkedIn",
                   status: me.verifiedSources?.linkedin || me.linkedinUrl ? "Connected" : "Not connected",
-                  ok: Boolean(me.verifiedSources?.linkedin || me.linkedinUrl),
+                  kind:
+                    me.verifiedSources?.linkedin || me.linkedinUrl
+                      ? ("ok" as const)
+                      : ("neutral" as const),
                   action: () => setTab("dossier"),
                 },
-              ].map((item) => (
-                <button
-                  key={item.label}
-                  type="button"
-                  onClick={item.action}
-                  className="flex w-full items-center justify-between px-5 py-3.5 text-left text-sm hover:bg-[#FAF8F3]"
-                >
-                  <span className="font-medium text-[#181A1F]">{item.label}</span>
-                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold">
-                    <span
-                      className={
-                        item.ok
-                          ? "text-[#157A52]"
-                          : item.bronze
-                            ? "text-[#8E6B32]"
-                            : "text-[#868C98]"
-                      }
-                    >
-                      {item.status}
+              ].map((item) => {
+                const RowIcon = item.icon;
+                return (
+                  <button
+                    key={item.label}
+                    type="button"
+                    onClick={item.action}
+                    className="flex w-full items-center justify-between gap-3 px-5 py-3.5 text-left text-sm transition-colors hover:bg-[#FAF8F3]"
+                  >
+                    <div className="flex min-w-0 items-center gap-3">
+                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#E9E3D8] bg-[#FAF8F3] text-[#181A1F]">
+                        <RowIcon className="h-4 w-4" />
+                      </div>
+                      <div className="min-w-0">
+                        <div className="font-medium text-[#181A1F]">{item.label}</div>
+                        {item.sublabel && (
+                          <div className="truncate text-xs text-[#868C98]">{item.sublabel}</div>
+                        )}
+                      </div>
+                    </div>
+                    <span className="inline-flex shrink-0 items-center gap-2 text-xs font-semibold">
+                      {item.kind === "ok" && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-[#E3F4EC] px-2.5 py-0.5 text-[#157A52]">
+                          <CheckCircle2 className="h-3.5 w-3.5" />
+                          {item.status}
+                        </span>
+                      )}
+                      {item.kind === "action" && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-[#F4ECE0] px-2.5 py-0.5 text-[#8E6B32]">
+                          <PlusCircle className="h-3.5 w-3.5" />
+                          {item.status}
+                        </span>
+                      )}
+                      {item.kind === "neutral" && (
+                        <span className="inline-flex items-center gap-1 text-[#868C98] font-medium">
+                          <Circle className="h-3.5 w-3.5" />
+                          {item.status}
+                        </span>
+                      )}
+                      <ChevronRight className="h-4 w-4 text-[#868C98]" />
                     </span>
-                    <ChevronRight className="h-4 w-4 text-[#868C98]" />
-                  </span>
-                </button>
-              ))}
+                  </button>
+                );
+              })}
             </section>
 
             {/* Card 2: Privacy & Discovery */}
@@ -1227,7 +1260,7 @@ export function FounderNetworkWorkspace() {
                   <button
                     type="button"
                     onClick={() => saveProfilePatch({ isListed: true }, "Discovery visibility set to Visible.")}
-                    className={`rounded-lg px-3 py-1 ${
+                    className={`rounded-lg px-3 py-1 transition-colors ${
                       me.isListed
                         ? "bg-white text-[#7B5B27] shadow-sm ring-1 ring-[#D9C7A7]"
                         : "text-[#565C68]"
@@ -1238,7 +1271,7 @@ export function FounderNetworkWorkspace() {
                   <button
                     type="button"
                     onClick={() => saveProfilePatch({ isListed: false }, "Discovery visibility set to Limited.")}
-                    className={`rounded-lg px-3 py-1 ${
+                    className={`rounded-lg px-3 py-1 transition-colors ${
                       !me.isListed
                         ? "bg-white text-[#7B5B27] shadow-sm ring-1 ring-[#D9C7A7]"
                         : "text-[#565C68]"
@@ -1252,7 +1285,8 @@ export function FounderNetworkWorkspace() {
               <div className="my-4 h-px bg-[#E9E3D8]" />
 
               <div className="space-y-3">
-                <div className="flex items-start justify-between gap-3">
+                <div className="flex items-start gap-2.5">
+                  <Shield className="mt-0.5 h-4 w-4 shrink-0 text-[#565C68]" />
                   <div>
                     <div className="text-sm font-semibold text-[#181A1F]">
                       Employer domain shield
@@ -1272,7 +1306,7 @@ export function FounderNetworkWorkspace() {
                     onChange={(e) => setDomainInput(e.target.value)}
                     onKeyDown={(e) => e.key === "Enter" && handleAddStealthDomain()}
                     placeholder="Hide from domain (e.g. razorpay.com)"
-                    className="flex-1 rounded-xl border border-[#E9E3D8] bg-[#FAF8F3] px-3 py-2 text-xs"
+                    className="flex-1 rounded-xl border border-[#E9E3D8] bg-[#FAF8F3] px-3 py-2 text-xs text-[#181A1F] focus:border-[#8E6B32] focus:bg-white focus:outline-none"
                   />
                   <button
                     type="button"
@@ -1300,69 +1334,105 @@ export function FounderNetworkWorkspace() {
               </div>
             </section>
 
-            {/* Card 3: Founder Pro */}
-            <section className="rounded-2xl border border-[#D9C7A7] bg-[#FBF7EE] p-5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2 text-base font-bold text-[#181A1F]">
-                  <Crown className="h-4 w-4 text-[#8E6B32]" />
-                  Founder Pro
+            {/* Card 3: Smart Role-Aware Founder Pro / Executive Access Card */}
+            {capabilities?.maxActivePitches === null ? (
+              <section className="rounded-2xl border border-[#D9C7A7] bg-[#FBF7EE] p-5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 text-base font-bold text-[#181A1F]">
+                    <Crown className="h-4 w-4 text-[#8E6B32]" />
+                    {capabilities.isPro ? "Founder Pro" : "Executive Access"}
+                  </div>
+                  <span className="inline-flex items-center gap-1 rounded-full bg-[#E3F4EC] px-2.5 py-0.5 text-xs font-bold text-[#157A52]">
+                    <CheckCircle2 className="h-3.5 w-3.5" />
+                    Included with {capabilities.roleLabel}
+                  </span>
                 </div>
-                <span className="text-sm font-bold text-[#8E6B32]">₹799 / month</span>
-              </div>
-              <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
-                <p className="text-xs text-[#565C68]">
-                  Unlimited pitches, unlimited stealth domains, and priority vertical discovery.
+                <p className="mt-2 text-xs leading-relaxed text-[#565C68]">
+                  Your account has unlimited focused pitches, unlimited employer domain shields, and priority vertical discovery enabled automatically.
                 </p>
-                <Link
-                  href="/settings"
-                  className="inline-flex items-center gap-1.5 rounded-full bg-[#8E6B32] px-4 py-2 text-xs font-semibold text-white hover:bg-[#7B5B27]"
-                >
-                  View plan <ArrowRight className="h-3.5 w-3.5" />
-                </Link>
-              </div>
-            </section>
+              </section>
+            ) : (
+              <section className="rounded-2xl border border-[#D9C7A7] bg-[#FBF7EE] p-5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 text-base font-bold text-[#181A1F]">
+                    <Crown className="h-4 w-4 text-[#8E6B32]" />
+                    Founder Pro
+                  </div>
+                  <span className="text-sm font-bold text-[#8E6B32]">₹799 / month</span>
+                </div>
+                <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
+                  <p className="text-xs text-[#565C68]">
+                    More introductions. Unlimited stealth domains &amp; advanced discovery controls.
+                  </p>
+                  <Link
+                    href="/settings"
+                    className="inline-flex items-center gap-1.5 rounded-full bg-[#8E6B32] px-4 py-2 text-xs font-semibold text-white hover:bg-[#7B5B27]"
+                  >
+                    View plan <ArrowRight className="h-3.5 w-3.5" />
+                  </Link>
+                </div>
+              </section>
+            )}
 
-            {/* Card 4: Transparent Platform RBAC Matrix */}
-            <section className="rounded-2xl border border-[#E9E3D8] bg-white p-5">
-              <div className="flex items-center gap-2 text-base font-bold text-[#181A1F]">
-                <ShieldCheck className="h-4 w-4 text-[#8E6B32]" />
-                Role-based access matrix
-              </div>
-              <p className="mt-1 text-xs text-[#565C68]">
-                Your current role is <strong className="text-[#181A1F]">{capabilities?.roleLabel}</strong>.
-              </p>
-              <div className="mt-3 overflow-x-auto">
-                <table className="w-full text-left text-xs">
-                  <thead className="border-b border-[#E9E3D8] text-[#868C98]">
-                    <tr>
-                      <th className="py-2 pr-3">Role</th>
-                      <th className="py-2 pr-3">Active Pitches</th>
-                      <th className="py-2 pr-3">Stealth Domains</th>
-                      <th className="py-2">Governance</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#E9E3D8]">
-                    {[
-                      { r: "user", label: "User", p: "3", s: "1", g: "Self-service dossier" },
-                      { r: "sankalp_member", label: "SANKALP Member", p: "10", s: "3", g: "Verified proof sync" },
-                      { r: "sankalp_associate", label: "SANKALP Associate", p: "Unlimited", s: "Unlimited", g: "Verify founder badges" },
-                      { r: "platform_moderator", label: "Platform Moderator", p: "Unlimited", s: "Unlimited", g: "Verify + Delist dossiers" },
-                      { r: "master_admin", label: "Master Admin", p: "Unlimited", s: "Unlimited", g: "Full governance + Role assignment" },
-                    ].map((row) => (
-                      <tr
-                        key={row.r}
-                        className={capabilities?.role === row.r ? "bg-[#FBF7EE] font-semibold" : ""}
-                      >
-                        <td className="py-2 pr-3 text-[#181A1F]">{row.label}</td>
-                        <td className="py-2 pr-3 text-[#565C68]">{row.p}</td>
-                        <td className="py-2 pr-3 text-[#565C68]">{row.s}</td>
-                        <td className="py-2 text-[#565C68]">{row.g}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </section>
+            {/* Card 4: Clean Personal Account Access & Quotas (no internal admin table leaked to users!) */}
+            {capabilities && (
+              <section className="rounded-2xl border border-[#E9E3D8] bg-white p-5">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-2.5">
+                    <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#F4ECE0] text-[#8E6B32]">
+                      <ShieldCheck className="h-4 w-4" />
+                    </div>
+                    <div>
+                      <h3 className="text-sm font-bold text-[#181A1F]">Your account access</h3>
+                      <p className="text-xs text-[#565C68]">
+                        Signed in as{" "}
+                        <strong className="text-[#181A1F]">{capabilities.roleLabel}</strong>
+                      </p>
+                    </div>
+                  </div>
+                  {capabilities.hasTrustConsole && (
+                    <button
+                      type="button"
+                      onClick={() => setTab("governance")}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-[#D9C7A7] bg-[#FBF7EE] px-4 py-1.5 text-xs font-semibold text-[#7B5B27] hover:bg-[#F4ECE0]"
+                    >
+                      Open Trust &amp; RBAC <ArrowRight className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                </div>
+
+                <div className="mt-4 grid gap-2.5 sm:grid-cols-3">
+                  <div className="rounded-xl border border-[#E9E3D8] bg-[#FAF8F3] px-3.5 py-3">
+                    <div className="text-[11px] font-semibold text-[#868C98]">Active pitches</div>
+                    <div className="mt-0.5 text-sm font-bold text-[#181A1F] tabular-nums">
+                      {capabilities.maxActivePitches === null
+                        ? "Unlimited"
+                        : `${sent.length} / ${capabilities.maxActivePitches} used`}
+                    </div>
+                  </div>
+                  <div className="rounded-xl border border-[#E9E3D8] bg-[#FAF8F3] px-3.5 py-3">
+                    <div className="text-[11px] font-semibold text-[#868C98]">Stealth domains</div>
+                    <div className="mt-0.5 text-sm font-bold text-[#181A1F] tabular-nums">
+                      {capabilities.maxStealthDomains === null
+                        ? "Unlimited"
+                        : `${me.stealthDomains?.length ?? 0} / ${capabilities.maxStealthDomains} used`}
+                    </div>
+                  </div>
+                  <div className="rounded-xl border border-[#E9E3D8] bg-[#FAF8F3] px-3.5 py-3">
+                    <div className="text-[11px] font-semibold text-[#868C98]">Trust scope</div>
+                    <div className="mt-0.5 text-sm font-bold text-[#157A52]">
+                      {capabilities.canManageRoles
+                        ? "Full Governance"
+                        : capabilities.canModerateListings
+                          ? "Moderation & Verify"
+                          : capabilities.canVerifyFounders
+                            ? "Badge Verification"
+                            : "Verified Builder"}
+                    </div>
+                  </div>
+                </div>
+              </section>
+            )}
           </div>
         )}
 
