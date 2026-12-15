@@ -100,6 +100,7 @@ test("computeProfileRepairPatch preserves custom thesis while repairing missing 
   assert.equal(inferVerticalsFromSignals("EdTech student mentoring").primary, "EdTech");
   assert.equal(inferArchetypeFromSignals("Figma Product Design"), "Product & Design");
   assert.equal(cleanPersonName("tushar"), "Tushar");
+  assert.equal(cleanPersonName("Arnav sood"), "Arnav Sood");
 
   const { patch, addedProofCount } = computeProfileRepairPatch(
     {

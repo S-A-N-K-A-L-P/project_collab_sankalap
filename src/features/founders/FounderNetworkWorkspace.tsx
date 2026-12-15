@@ -19,6 +19,7 @@ import {
   Handshake,
   Info,
   Layers,
+  LayoutGrid,
   Mail,
   MessageSquare,
   Package,
@@ -37,7 +38,10 @@ import {
 } from "lucide-react";
 import type { FounderCapabilities } from "@/lib/founderRbac";
 import { FounderCard } from "./FounderCard";
+import { FounderPhotoUploader } from "./FounderPhotoUploader";
+import { FounderSwipeDeck } from "./FounderSwipeDeck";
 import { FounderTrustConsole } from "./FounderTrustConsole";
+import { resolveFounderPhotos } from "./founderMedia";
 import type {
   FounderMessageDto,
   FounderPitchDto,
@@ -110,6 +114,7 @@ export function FounderNetworkWorkspace() {
   const [founders, setFounders] = useState<FounderProfileDto[]>([]);
   const [sampleFounders, setSampleFounders] = useState<FounderProfileDto[]>([]);
   const [discoverLoading, setDiscoverLoading] = useState(true);
+  const [discoverView, setDiscoverView] = useState<"swipe" | "grid">("swipe");
   const [showSampleInfo, setShowSampleInfo] = useState(false);
 
   // Pitches & Chat state
@@ -499,13 +504,43 @@ export function FounderNetworkWorkspace() {
         {/* ── TAB 1: DISCOVER ("Find your co-founder") ───────────────────── */}
         {tab === "discover" && (
           <div className="space-y-5">
-            <div>
-              <h1 className="text-2xl font-bold tracking-tight text-[#181A1F]">
-                Find your co-founder
-              </h1>
-              <p className="mt-1 text-sm text-[#565C68]">
-                Meet builders who complement your strengths across startup verticals.
-              </p>
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <h1 className="text-2xl font-bold tracking-tight text-[#181A1F]">
+                  Find your co-founder
+                </h1>
+                <p className="mt-1 text-sm text-[#565C68]">
+                  Meet builders who complement your strengths across startup verticals.
+                </p>
+              </div>
+
+              {/* Swipe Deck ↔ Grid View Switcher */}
+              <div className="inline-flex rounded-xl border border-[#E9E3D8] bg-white p-1 shadow-xs">
+                <button
+                  type="button"
+                  onClick={() => setDiscoverView("swipe")}
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                    discoverView === "swipe"
+                      ? "bg-[#8E6B32] text-white shadow-xs"
+                      : "text-[#565C68] hover:text-[#181A1F]"
+                  }`}
+                >
+                  <Layers className="h-3.5 w-3.5" />
+                  Swipe Deck
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDiscoverView("grid")}
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                    discoverView === "grid"
+                      ? "bg-[#8E6B32] text-white shadow-xs"
+                      : "text-[#565C68] hover:text-[#181A1F]"
+                  }`}
+                >
+                  <LayoutGrid className="h-3.5 w-3.5" />
+                  Grid ({founders.length})
+                </button>
+              </div>
             </div>
 
             <div className="flex flex-wrap items-center gap-2.5">
@@ -606,8 +641,22 @@ export function FounderNetworkWorkspace() {
               </div>
             )}
 
-            {/* Real S.A.N.K.A.L.P. Ranked Builders & Founders */}
-            {!discoverLoading && founders.length > 0 && (
+            {/* SWIPE DECK MODE */}
+            {!discoverLoading &&
+              discoverView === "swipe" &&
+              (founders.length > 0 || sampleFounders.length > 0) && (
+                <div className="pt-1 pb-2">
+                  <FounderSwipeDeck
+                    founders={founders.length > 0 ? founders : sampleFounders}
+                    onInspect={(f) => setInspectFounder(f)}
+                    onPitch={(f) => setPitchTarget(f)}
+                    onNotify={notify}
+                  />
+                </div>
+              )}
+
+            {/* GRID MODE: Real S.A.N.K.A.L.P. Ranked Builders & Founders */}
+            {!discoverLoading && discoverView === "grid" && founders.length > 0 && (
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="text-[11px] font-bold uppercase tracking-wider text-[#565C68]">
@@ -635,8 +684,11 @@ export function FounderNetworkWorkspace() {
               </div>
             )}
 
-            {/* Clearly labeled SAMPLE PROFILES ⓘ fallback when a vertical room is empty or sparse */}
-            {!discoverLoading && founders.length < 4 && sampleFounders.length > 0 && (
+            {/* GRID MODE: Clearly labeled SAMPLE PROFILES ⓘ fallback when a vertical room is empty or sparse */}
+            {!discoverLoading &&
+              discoverView === "grid" &&
+              founders.length < 4 &&
+              sampleFounders.length > 0 && (
               <div className="space-y-3 pt-1">
                 {founders.length === 0 && (
                   <div className="rounded-2xl border border-[#E9E3D8] bg-white px-4 py-3 text-xs text-[#565C68]">
@@ -740,8 +792,16 @@ export function FounderNetworkWorkspace() {
             {/* Profile Summary & Progress Card */}
             <section className="rounded-2xl border border-[#E9E3D8] bg-white p-5">
               <div className="flex items-start gap-4">
-                <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-[#E9E3D8] bg-[#F3EFE6] text-lg font-bold text-[#8E6B32]">
-                  {getInitials(me.fullName)}
+                <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-[#E9E3D8] bg-[#F3EFE6] text-lg font-bold text-[#8E6B32]">
+                  {me.avatarUrl ? (
+                    <img
+                      src={me.avatarUrl}
+                      alt={me.fullName}
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    getInitials(me.fullName)
+                  )}
                 </div>
                 <div className="min-w-0 flex-1">
                   <h2 className="text-lg font-bold text-[#181A1F]">{me.fullName}</h2>
@@ -782,6 +842,16 @@ export function FounderNetworkWorkspace() {
                 />
               )}
             </section>
+
+            {/* Cloudinary Photo & Swipe Gallery Uploader */}
+            <FounderPhotoUploader
+              avatarUrl={me.avatarUrl}
+              coverPhotoUrl={me.coverPhotoUrl}
+              galleryPhotos={me.galleryPhotos}
+              onSavePhotos={async (patch) => {
+                await saveProfilePatch(patch, "Founder photos updated on Cloudinary.");
+              }}
+            />
 
             {/* Startup Thesis Card */}
             <section className="rounded-2xl border border-[#E9E3D8] bg-white p-5">
@@ -1504,10 +1574,30 @@ export function FounderNetworkWorkspace() {
             className="max-h-[88vh] w-full max-w-xl overflow-y-auto rounded-t-3xl border border-[#E9E3D8] bg-[#FAF8F3] p-5 shadow-2xl sm:rounded-3xl sm:p-6"
           >
             <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-[#D9C7A7] sm:hidden" />
+            {resolveFounderPhotos(inspectFounder).length > 0 && (
+              <div className="mb-4 flex gap-2.5 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                {resolveFounderPhotos(inspectFounder).map((photoUrl) => (
+                  <img
+                    key={photoUrl}
+                    src={photoUrl}
+                    alt={inspectFounder.fullName}
+                    className="h-36 w-56 shrink-0 rounded-2xl border border-[#E9E3D8] object-cover"
+                  />
+                ))}
+              </div>
+            )}
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-start gap-3">
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-[#E9E3D8] bg-[#F3EFE6] text-base font-bold text-[#8E6B32]">
-                  {getInitials(inspectFounder.fullName)}
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-[#E9E3D8] bg-[#F3EFE6] text-base font-bold text-[#8E6B32]">
+                  {inspectFounder.avatarUrl ? (
+                    <img
+                      src={inspectFounder.avatarUrl}
+                      alt={inspectFounder.fullName}
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    getInitials(inspectFounder.fullName)
+                  )}
                 </div>
                 <div>
                   <h2 className="text-lg font-bold text-[#181A1F] sm:text-xl">

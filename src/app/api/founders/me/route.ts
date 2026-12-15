@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import dbConnect from "@/lib/mongodb";
 import { requireFounderSession } from "@/lib/founderAuth";
 import FounderProfile from "@/models/FounderProfile";
+import User from "@/models/User";
 import { computeProfileStrength } from "@/lib/founderMatching";
 import { ensureHydratedFounderProfileForUser } from "@/lib/founderBackfill";
 
@@ -65,6 +66,8 @@ export async function PUT(req: Request) {
       "fullName",
       "headline",
       "avatarUrl",
+      "coverPhotoUrl",
+      "galleryPhotos",
       "city",
       "remoteOk",
       "archetype",
@@ -110,6 +113,11 @@ export async function PUT(req: Request) {
     }
 
     await profile.save();
+    if (typeof body.avatarUrl === "string") {
+      await User.findByIdAndUpdate(session.id, { $set: { avatar: body.avatarUrl } }).catch(
+        () => null
+      );
+    }
     return NextResponse.json({
       profile,
       capabilities: session.capabilities,

@@ -1,13 +1,22 @@
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
+import { requireFounderSession } from "@/lib/founderAuth";
 import { uploadWebFile, LIMITS, ALLOWED_IMAGE_TYPES, isUploadEnabled } from "@/lib/cloudinary";
 
-/** POST /api/upload — authenticated server-proxied file upload */
+/** POST /api/upload — authenticated server-proxied file upload (Web NextAuth + Mobile Bearer JWT) */
 export async function POST(req: Request) {
   try {
-    const session = await getServerSession(authOptions);
-    if (!session) {
+    let authed = Boolean(await getServerSession(authOptions));
+    if (!authed) {
+      try {
+        await requireFounderSession(req);
+        authed = true;
+      } catch {
+        authed = false;
+      }
+    }
+    if (!authed) {
       return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
     }
 

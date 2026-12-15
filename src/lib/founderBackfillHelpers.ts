@@ -81,6 +81,7 @@ export interface RawProjectRecord {
   status?: string;
   progress?: number;
   version?: string;
+  coverImage?: string;
   liveUrl?: string;
   githubRepo?: string;
   techStack?: string[];
@@ -120,6 +121,7 @@ export interface HydratedFounderDraft {
   fullName: string;
   headline: string;
   avatarUrl: string;
+  coverPhotoUrl: string;
   city: string;
   remoteOk: boolean;
   archetype: ValidArchetype;
@@ -156,6 +158,7 @@ export interface ExistingProfileSnapshot {
   fullName?: string;
   headline?: string;
   avatarUrl?: string;
+  coverPhotoUrl?: string;
   city?: string;
   archetype?: string;
   primaryVertical?: string;
@@ -325,14 +328,30 @@ export function cleanPersonName(raw?: string | null, email?: string): string {
     const local = String(email ?? "founder").split("@")[0].replace(/[._-]+/g, " ").trim();
     name = local || "SANKALP Builder";
   }
-  // If entire string is lowercase (e.g. "tushar yadav"), apply clean Title Case
-  if (name === name.toLowerCase() && /[a-z]/.test(name)) {
-    name = name
-      .split(" ")
-      .map((part) => (part ? part[0].toUpperCase() + part.slice(1) : ""))
-      .join(" ");
-  }
+  // Normalize all-lowercase words (e.g. "tushar" or "Arnav sood" -> "Arnav Sood")
+  // while preserving mixed-case words like "McKinsey" or "DeHaat".
+  name = name
+    .split(" ")
+    .map((part) => {
+      if (!part) return "";
+      if (part === part.toLowerCase() && /^[a-z]/.test(part)) {
+        return part[0].toUpperCase() + part.slice(1);
+      }
+      return part;
+    })
+    .join(" ");
   return name.slice(0, 80);
+}
+
+export function deriveGithubAvatarUrl(githubUrl?: string): string {
+  if (!githubUrl) return "";
+  const match = githubUrl.match(/^https?:\/\/(?:www\.)?github\.com\/([a-zA-Z0-9-]{1,39})(?:\/|$)/i);
+  if (!match) return "";
+  const handle = match[1];
+  if (["orgs", "topics", "features", "explore", "settings"].includes(handle.toLowerCase())) {
+    return "";
+  }
+  return `https://github.com/${handle}.png?size=400`;
 }
 
 export function normalizeHandle(raw?: string | null, fallbackName?: string, userId?: string): string {
@@ -651,12 +670,17 @@ export function buildHydratedFounderDraft(input: {
   const city =
     !isLowSignalText(user.location) ? String(user.location).trim().slice(0, 60) : "India";
 
+  const avatarUrl = normalizeUrl(user.avatar) || deriveGithubAvatarUrl(githubUrl);
+  const coverPhotoUrl =
+    validProjects.map((p) => normalizeUrl(p.coverImage)).find(Boolean) || "";
+
   return {
     userId: user._id,
     handle: uniqueHandle,
     fullName,
     headline,
-    avatarUrl: normalizeUrl(user.avatar),
+    avatarUrl,
+    coverPhotoUrl,
     city,
     remoteOk: true,
     archetype,
@@ -710,7 +734,7 @@ export function computeProfileRepairPatch(
   if (
     !existing.fullName ||
     isLowSignalText(existing.fullName) ||
-    (existing.fullName === existing.fullName.toLowerCase() && /[a-z]/.test(existing.fullName))
+    existing.fullName !== cleanPersonName(existing.fullName)
   ) {
     patch.fullName = draft.fullName;
   }
@@ -733,6 +757,9 @@ export function computeProfileRepairPatch(
 
   if (!existing.avatarUrl && draft.avatarUrl) {
     patch.avatarUrl = draft.avatarUrl;
+  }
+  if (!existing.coverPhotoUrl && draft.coverPhotoUrl) {
+    patch.coverPhotoUrl = draft.coverPhotoUrl;
   }
 
   if (!existing.githubUrl && draft.githubUrl) {

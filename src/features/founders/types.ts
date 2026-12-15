@@ -34,6 +34,8 @@ export interface FounderProfileDto {
   fullName: string;
   headline: string;
   avatarUrl?: string;
+  coverPhotoUrl?: string;
+  galleryPhotos?: string[];
   city: string;
   remoteOk: boolean;
   archetype: string;

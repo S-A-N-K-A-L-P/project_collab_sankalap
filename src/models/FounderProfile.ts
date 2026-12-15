@@ -72,6 +72,8 @@ const FounderProfileSchema = new Schema(
     fullName: { type: String, required: true, trim: true, maxlength: 80 },
     headline: { type: String, default: "", trim: true, maxlength: 140 },
     avatarUrl: { type: String, default: "" },
+    coverPhotoUrl: { type: String, default: "" },
+    galleryPhotos: { type: [String], default: [] },
     city: { type: String, default: "Bengaluru", trim: true, maxlength: 60 },
     remoteOk: { type: Boolean, default: true },
 

@@ -60,7 +60,7 @@ export async function repairAndBackfillAllFounderProfiles(options?: {
         .lean<Array<Record<string, unknown>>>(),
       Project.find({})
         .sort({ updatedAt: -1 })
-        .select("title description status progress version liveUrl githubRepo techStack tags lead members")
+        .select("title description status progress version coverImage liveUrl githubRepo techStack tags lead members")
         .lean<Array<Record<string, unknown>>>(),
       Proposal.find({})
         .sort({ upvotes: -1, updatedAt: -1 })
@@ -99,6 +99,7 @@ export async function repairAndBackfillAllFounderProfiles(options?: {
         status: String(proj.status ?? ""),
         progress: typeof proj.progress === "number" ? proj.progress : 0,
         version: String(proj.version ?? ""),
+        coverImage: String(proj.coverImage ?? ""),
         liveUrl: String(proj.liveUrl ?? ""),
         githubRepo: String(proj.githubRepo ?? ""),
         techStack: Array.isArray(proj.techStack) ? (proj.techStack as string[]) : [],
