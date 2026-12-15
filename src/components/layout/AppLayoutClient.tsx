@@ -11,7 +11,9 @@ import { TOP_NAV_HEIGHT, SIDEBAR_COLLAPSED_WIDTH, SIDEBAR_EXPANDED_WIDTH } from 
 export default function AppLayoutClient({ children, wide = false, hideRightPanel = false }: { children: React.ReactNode; wide?: boolean; hideRightPanel?: boolean }) {
   const pathname = usePathname();
   const isFounderWorkspace =
-    (pathname?.startsWith("/founder-network") || pathname?.startsWith("/identity")) ?? false;
+    (pathname?.startsWith("/founder-network") ||
+      pathname?.startsWith("/identity") ||
+      pathname?.startsWith("/growth")) ?? false;
   const effectiveHideRight = hideRightPanel || isFounderWorkspace;
   const { isRightPanelCollapsed, isSidebarCollapsed } = useLayout();
   const sidebarWidth = isSidebarCollapsed ? SIDEBAR_COLLAPSED_WIDTH : SIDEBAR_EXPANDED_WIDTH;

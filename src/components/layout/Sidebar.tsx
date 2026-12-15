@@ -5,6 +5,7 @@ import { Box, Avatar, Tooltip, Divider, useMediaQuery, useTheme as useMuiTheme }
 import {
   Compass,
   Layers,
+  TrendingUp,
   Trophy,
   ShoppingBag,
   Briefcase,
@@ -342,8 +343,9 @@ export default function Sidebar() {
       >
         Identity &amp; Network
       </Box>
-      <NavItem icon={Layers}  label="Identity & Workspaces" href="/identity"        active={isActive("/identity")}        collapsed={collapsed} reducedMotion={reducedMotion} />
-      <NavItem icon={Compass} label="Founder Network"       href="/founder-network" active={isActive("/founder-network")} collapsed={collapsed} reducedMotion={reducedMotion} />
+      <NavItem icon={Layers}     label="Identity & Workspaces" href="/identity"        active={isActive("/identity")}        collapsed={collapsed} reducedMotion={reducedMotion} />
+      <NavItem icon={Compass}    label="Founder Network"       href="/founder-network" active={isActive("/founder-network")} collapsed={collapsed} reducedMotion={reducedMotion} />
+      <NavItem icon={TrendingUp} label="AI Growth Engine"      href="/growth"          active={isActive("/growth")}          collapsed={collapsed} reducedMotion={reducedMotion} />
 
       {/* Builder Workspace section */}
       <Box

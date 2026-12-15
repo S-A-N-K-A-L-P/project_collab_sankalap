@@ -65,6 +65,7 @@ export async function middleware(req: NextRequest) {
   const isProtectedRoute =
     path.startsWith("/founder-network") ||
     path.startsWith("/identity") ||
+    path.startsWith("/growth") ||
     path.startsWith("/feed") ||
     path.startsWith("/notifications") ||
     path.startsWith("/discover") ||
@@ -88,6 +89,7 @@ export const config = {
   matcher: [
     "/founder-network/:path*",
     "/identity/:path*",
+    "/growth/:path*",
     "/dashboard/:path*",
     "/feed",
     "/notifications",
