@@ -235,7 +235,7 @@ export function FounderCard({
             onClick={onInspect}
             className="inline-flex items-center gap-1.5 rounded-full bg-[#8E6B32] px-4 py-2 text-xs font-semibold text-white shadow-xs transition-all hover:bg-[#7B5B27] active:scale-[0.98]"
           >
-            <span>View profile</span>
+            <span>Fit brief</span>
             <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
           </button>
         </div>

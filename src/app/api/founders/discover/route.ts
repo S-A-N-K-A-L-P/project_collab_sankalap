@@ -101,6 +101,14 @@ export async function GET(req: Request) {
       stage: string;
       city: string;
       remoteOk?: boolean;
+      tractionCards?: Array<{ title?: string; metric?: string; verified?: boolean }>;
+      experience?: Array<{ role?: string; company?: string }>;
+      verifiedSources?: {
+        github?: boolean;
+        linkedin?: boolean;
+        workEmail?: boolean;
+        sankalpVerified?: boolean;
+      };
     }>();
 
     const filter: Record<string, unknown> = {
@@ -204,6 +212,9 @@ export async function GET(req: Request) {
           stage: c.stage,
           city: c.city,
           remoteOk: c.remoteOk,
+          tractionCards: c.tractionCards || [],
+          experience: c.experience || [],
+          verifiedSources: c.verifiedSources,
         });
         return {
           ...c,
@@ -232,6 +243,9 @@ export async function GET(req: Request) {
           stage: s.stage,
           city: s.city,
           remoteOk: s.remoteOk,
+          tractionCards: s.tractionCards,
+          experience: s.experience,
+          verifiedSources: s.verifiedSources,
         }),
         pitchState: null,
       }))

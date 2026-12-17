@@ -96,3 +96,37 @@ test("profile strength rewards complete executive dossiers", () => {
   assert.equal(minimal, 15);
   assert.equal(complete, 100);
 });
+
+test("business diligence engine surfaces confidence coverage, excluded fields, role overlap & equity risks", () => {
+  const sparse = scoreFounderCompatibility(
+    {
+      archetype: "Technical / CTO",
+      lookingForRoles: ["GTM / Sales / Growth"],
+      primaryVertical: "AI & SaaS",
+      commitment: "Full-time Now",
+      stage: "MVP Built",
+      city: "Bengaluru",
+      remoteOk: false,
+    },
+    {
+      archetype: "Technical / CTO",
+      lookingForRoles: ["Product & Design"],
+      primaryVertical: "AI & SaaS",
+      commitment: "Nights & Weekends",
+      stage: "Exploring Ideas",
+      city: "Mumbai",
+      remoteOk: false,
+    }
+  );
+
+  assert.equal(sparse.totalComparable, 10);
+  assert.ok(sparse.coveragePct <= 70);
+  assert.ok(sparse.excludedFields.includes("Equity philosophy"));
+  assert.ok(sparse.excludedFields.includes("Verified proof of work"));
+  assert.ok(sparse.risks.some((r) => r.title === "Functional Role Overlap" && r.severity === "high"));
+  assert.ok(sparse.risks.some((r) => r.title === "Commitment & Runway Mismatch" && r.severity === "high"));
+  assert.equal(sparse.termComparisons.length, 5);
+  assert.equal(sparse.diligencePrompts.length, 3);
+  assert.match(sparse.suggestedSprint, /7-Day/);
+  assert.equal(sparse.execution.isRoleOverlap, true);
+});

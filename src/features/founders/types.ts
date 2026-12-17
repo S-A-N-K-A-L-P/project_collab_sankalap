@@ -18,6 +18,31 @@ export interface ExperienceDto {
   highlight: string;
 }
 
+export interface TermComparisonDto {
+  label: string;
+  yours: string;
+  theirs: string;
+  status: "aligned" | "negotiable" | "gap" | "missing";
+}
+
+export interface DiligenceRiskDto {
+  severity: "high" | "medium" | "low";
+  title: string;
+  detail: string;
+}
+
+export interface ExecutionMatrixDto {
+  viewerRole: string;
+  candidateRole: string;
+  isMutualComplementary: boolean;
+  isRoleOverlap: boolean;
+  sharedSubDomains: string[];
+  candidateProofCount: number;
+  candidateVerifiedProofCount: number;
+  candidateExperienceCount: number;
+  verifiedBadges: string[];
+}
+
 export interface CompatibilityDto {
   total: number;
   roleFit: number;
@@ -25,6 +50,17 @@ export interface CompatibilityDto {
   commitmentFit: number;
   stageGeoFit: number;
   summary: string;
+  coveragePct?: number;
+  comparedCount?: number;
+  totalComparable?: number;
+  confidenceLabel?: "Decision-Ready" | "Moderate Confidence" | "Early Estimate";
+  excludedFields?: string[];
+  synergies?: string[];
+  risks?: DiligenceRiskDto[];
+  termComparisons?: TermComparisonDto[];
+  diligencePrompts?: string[];
+  suggestedSprint?: string;
+  execution?: ExecutionMatrixDto;
 }
 
 export interface FounderProfileDto {

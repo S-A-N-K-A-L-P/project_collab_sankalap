@@ -37,11 +37,11 @@ import {
   X,
 } from "lucide-react";
 import type { FounderCapabilities } from "@/lib/founderRbac";
+import { BusinessCompatibilityModal } from "./BusinessCompatibilityModal";
 import { FounderCard } from "./FounderCard";
 import { FounderPhotoUploader } from "./FounderPhotoUploader";
 import { FounderSwipeDeck } from "./FounderSwipeDeck";
 import { FounderTrustConsole } from "./FounderTrustConsole";
-import { resolveFounderPhotos } from "./founderMedia";
 import type {
   FounderMessageDto,
   FounderPitchDto,
@@ -1563,181 +1563,21 @@ export function FounderNetworkWorkspace() {
         )}
       </div>
 
-      {/* Inspect Founder Modal / Mobile Bottom Sheet */}
+      {/* Executive 4-Lens Business Compatibility & Venture Diligence Brief */}
       {inspectFounder && (
-        <div
-          onClick={() => setInspectFounder(null)}
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 p-0 backdrop-blur-[2px] sm:items-center sm:p-4"
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="max-h-[88vh] w-full max-w-xl overflow-y-auto rounded-t-3xl border border-[#E9E3D8] bg-[#FAF8F3] p-5 shadow-2xl sm:rounded-3xl sm:p-6"
-          >
-            <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-[#D9C7A7] sm:hidden" />
-            {resolveFounderPhotos(inspectFounder).length > 0 && (
-              <div className="mb-4 flex gap-2.5 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                {resolveFounderPhotos(inspectFounder).map((photoUrl) => (
-                  <img
-                    key={photoUrl}
-                    src={photoUrl}
-                    alt={inspectFounder.fullName}
-                    className="h-36 w-56 shrink-0 rounded-2xl border border-[#E9E3D8] object-cover"
-                  />
-                ))}
-              </div>
-            )}
-            <div className="flex items-start justify-between gap-3">
-              <div className="flex items-start gap-3">
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-[#E9E3D8] bg-[#F3EFE6] text-base font-bold text-[#8E6B32]">
-                  {inspectFounder.avatarUrl ? (
-                    <img
-                      src={inspectFounder.avatarUrl}
-                      alt={inspectFounder.fullName}
-                      className="h-full w-full object-cover"
-                    />
-                  ) : (
-                    getInitials(inspectFounder.fullName)
-                  )}
-                </div>
-                <div>
-                  <h2 className="text-lg font-bold text-[#181A1F] sm:text-xl">
-                    {inspectFounder.fullName}
-                  </h2>
-                  <p className="text-xs text-[#565C68]">
-                    {inspectFounder.archetype} · {inspectFounder.primaryVertical} · {inspectFounder.city}
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setInspectFounder(null)}
-                className="rounded-full p-1 text-[#565C68] hover:bg-[#F3EFE6]"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-
-            {inspectFounder.compatibility && (
-              <div className="mt-4 rounded-2xl border border-[#E9E3D8] bg-white p-4">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold uppercase tracking-wider text-[#8E6B32]">
-                    Compatibility Breakdown
-                  </span>
-                  <span className="rounded-full bg-[#E3F4EC] px-2.5 py-0.5 text-xs font-bold text-[#157A52] ring-1 ring-[#C2E7D5]">
-                    {inspectFounder.compatibility.total}% fit
-                  </span>
-                </div>
-                <p className="mt-1 text-xs text-[#565C68]">
-                  {inspectFounder.compatibility.summary}
-                </p>
-                <div className="mt-3 grid grid-cols-2 gap-2.5 text-[11px]">
-                  {[
-                    { label: "Role Fit", val: inspectFounder.compatibility.roleFit, max: 35 },
-                    { label: "Vertical", val: inspectFounder.compatibility.verticalFit, max: 30 },
-                    { label: "Commitment", val: inspectFounder.compatibility.commitmentFit, max: 20 },
-                    { label: "Stage & Geo", val: inspectFounder.compatibility.stageGeoFit, max: 15 },
-                  ].map((bar) => (
-                    <div key={bar.label}>
-                      <div className="flex justify-between text-[#565C68]">
-                        <span>{bar.label}</span>
-                        <span className="font-semibold text-[#181A1F] tabular-nums">
-                          {bar.val}/{bar.max}
-                        </span>
-                      </div>
-                      <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-[#F3EFE6]">
-                        <div
-                          className="h-full rounded-full bg-[#8E6B32]"
-                          style={{ width: `${Math.min(100, (bar.val / bar.max) * 100)}%` }}
-                        />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            <div className="mt-3.5 rounded-2xl border border-[#E9E3D8] bg-white p-4">
-              <div className="text-xs font-bold uppercase tracking-wider text-[#8E6B32]">
-                Startup Thesis {inspectFounder.startupName ? `· ${inspectFounder.startupName}` : ""}
-              </div>
-              <p className="mt-1.5 text-sm leading-relaxed text-[#181A1F]">
-                {inspectFounder.thesis || inspectFounder.headline}
-              </p>
-            </div>
-
-            {(inspectFounder.tractionCards || []).length > 0 && (
-              <div className="mt-3.5 rounded-2xl border border-[#E9E3D8] bg-white p-4">
-                <div className="text-xs font-bold uppercase tracking-wider text-[#8E6B32]">
-                  Proof of Work
-                </div>
-                <div className="mt-2.5 space-y-2">
-                  {inspectFounder.tractionCards.map((t) => (
-                    <div
-                      key={t.id}
-                      className="rounded-xl border border-[#E9E3D8] bg-[#FAF8F3] p-3"
-                    >
-                      <div className="flex items-baseline justify-between gap-2">
-                        <span className="text-xs font-bold text-[#181A1F]">{t.title}</span>
-                        {t.metric && (
-                          <span className="text-[11px] font-bold text-[#157A52]">{t.metric}</span>
-                        )}
-                      </div>
-                      {t.description && (
-                        <p className="mt-1 text-xs text-[#565C68]">{t.description}</p>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {(inspectFounder.skills || []).length > 0 && (
-              <div className="mt-3.5 flex flex-wrap gap-1.5">
-                {inspectFounder.skills.map((s) => (
-                  <span
-                    key={s}
-                    className="rounded-lg border border-[#E9E3D8] bg-white px-2.5 py-1 text-xs font-medium text-[#3E4450]"
-                  >
-                    {s}
-                  </span>
-                ))}
-              </div>
-            )}
-
-            <div className="mt-5 flex flex-wrap justify-end gap-2">
-              {!inspectFounder.isSample && (
-                <Link
-                  href={`/founders/${inspectFounder.handle}`}
-                  target="_blank"
-                  className="rounded-full border border-[#D9C7A7] bg-white px-4 py-2 text-xs font-semibold text-[#181A1F]"
-                >
-                  Public Dossier ↗
-                </Link>
-              )}
-              {inspectFounder.isSample ? (
-                <button
-                  type="button"
-                  onClick={() => setInspectFounder(null)}
-                  className="rounded-full bg-[#8E6B32] px-5 py-2 text-xs font-semibold text-white"
-                >
-                  Close Preview
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => {
-                    const target = inspectFounder;
-                    setInspectFounder(null);
-                    setPitchTarget(target);
-                  }}
-                  className="rounded-full bg-[#8E6B32] px-5 py-2 text-xs font-semibold text-white hover:bg-[#7B5B27]"
-                >
-                  Send focused pitch →
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
+        <BusinessCompatibilityModal
+          viewer={me}
+          candidate={inspectFounder}
+          onClose={() => setInspectFounder(null)}
+          onCompleteDossier={() => setTab("dossier")}
+          onSendPitch={(target, prefillAgenda) => {
+            setInspectFounder(null);
+            if (prefillAgenda) {
+              setPitchAgenda(prefillAgenda);
+            }
+            setPitchTarget(target);
+          }}
+        />
       )}
 
       {/* Structured 3-Prompt Pitch Modal / Mobile Bottom Sheet */}
